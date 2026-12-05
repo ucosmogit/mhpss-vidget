@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  
+  --color-teal-500: #01BACF;
+  --color-teal-600: #0B7A9B;
+  --color-teal-900: #0B4F6C;
+  
+  --color-gold-500: #F2C94C;
+  --color-orange-500: #F2994A;
+  --color-orange-600: #E27B3A;
+  
+  --color-slate-850: #141E33;
+  --color-slate-900: #0F172A;
+  --color-slate-950: #0B1120;
+}
+
+body {
+  @apply bg-slate-950 text-slate-100 font-sans antialiased;
+}
+
+/* Custom scrollbar for a cleaner look */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-slate-900;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-700 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-600;
+}
