@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "MHPSS Strategic Dashboard",
+  "description": "Стратегічний дашборд MHPSS для України: верифіковані дані World Bank HEAL, НСЗУ/ЕСОЗ, клінічні дослідження 5-сесійних інтервенцій та прикладні аналітичні модулі World Bank (PHCPI/SDI/HEFPI) і McKinsey Health Institute.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

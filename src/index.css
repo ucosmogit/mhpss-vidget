@@ -1,37 +1,101 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  
-  --color-teal-500: #01BACF;
-  --color-teal-600: #0B7A9B;
-  --color-teal-900: #0B4F6C;
-  
-  --color-gold-500: #F2C94C;
-  --color-orange-500: #F2994A;
-  --color-orange-600: #E27B3A;
-  
-  --color-slate-850: #141E33;
-  --color-slate-900: #0F172A;
-  --color-slate-950: #0B1120;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 body {
-  @apply bg-slate-950 text-slate-100 font-sans antialiased;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Custom scrollbar for a cleaner look */
+/* Grid strictly on the PAGE surface (never on content block surfaces) */
+.page-surface-grid {
+  background-color: #F2EADB;
+  background-image:
+    linear-gradient(rgba(11, 58, 77, 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 58, 77, 0.065) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .page-surface-grid {
+  background-color: #07161E;
+  background-image:
+    linear-gradient(rgba(232, 220, 168, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232, 220, 168, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* High contrast accessibility mode (works in both light & dark) */
+[data-high-contrast="true"] .page-surface-grid {
+  background-color: #FFFFFF;
+}
+
+.dark[data-high-contrast="true"] .page-surface-grid {
+  background-color: #02080B;
+}
+
+[data-high-contrast="true"] .hc-surface {
+  border-width: 2px;
+  border-color: #0B2422;
+}
+
+.dark[data-high-contrast="true"] .hc-surface {
+  background-color: #06131A;
+  border-width: 2px;
+  border-color: #E8DCA8;
+  color: #FFFFFF;
+}
+
+/* Official Google Sign-In button styling */
+.gsi-material-button {
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  background-color: #ffffff;
+  border: 1px solid #747775;
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: #1f1f1f;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  height: 38px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: background-color 0.2s, box-shadow 0.2s;
+  white-space: nowrap;
+}
+
+.gsi-material-button:hover:not(:disabled) {
+  background-color: #f8fafc;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.gsi-material-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  @apply bg-slate-900;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-700 rounded-full;
+  background: #C9B591;
+  border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  @apply bg-slate-600;
+.dark ::-webkit-scrollbar-thumb {
+  background: #123C3A;
 }
