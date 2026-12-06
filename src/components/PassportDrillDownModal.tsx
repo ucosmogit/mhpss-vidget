@@ -11,7 +11,7 @@ import {
   VERIFIED_REGISTRY,
   type RegistryPassport,
 } from '../data/verifiedRegistry';
-import { cn } from '../lib/utils';
+import { cn, toSafeExternalUrl } from '../lib/utils';
 import { GROUP_META } from './SignalMetric';
 
 export default function PassportDrillDownModal({
@@ -135,15 +135,19 @@ export default function PassportDrillDownModal({
                 3. Пряме посилання (URL)
               </dt>
               <dd className="break-all">
-                <a
-                  href={passport.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-[#0B3A4D] dark:text-[#42A4C2] underline hover:opacity-80"
-                >
-                  <span>{passport.sourceUrl}</span>
-                  <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
-                </a>
+                {toSafeExternalUrl(passport.sourceUrl) ? (
+                  <a
+                    href={toSafeExternalUrl(passport.sourceUrl)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#0B3A4D] dark:text-[#42A4C2] underline hover:opacity-80"
+                  >
+                    <span>{passport.sourceUrl}</span>
+                    <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span className="text-[#4E4639] dark:text-[#C9B591]">Недійсний URL джерела</span>
+                )}
               </dd>
             </div>
 

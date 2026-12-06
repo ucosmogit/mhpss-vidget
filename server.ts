@@ -20,7 +20,13 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = 3000;
 
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 app.use(express.json({ limit: '1mb' }));
 
 // Static registry CSV assets accessible in both dev & prod
@@ -63,8 +69,8 @@ app.get('/api/audit/history', requireAuth, async (req: AuthRequest, res) => {
     const history = await getAuditHistory(uid);
     res.json(history);
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to load audit history';
-    res.status(500).json({ error: message });
+    console.error('Audit history error:', error);
+    res.status(500).json({ error: 'Failed to load audit history' });
   }
 });
 
@@ -97,8 +103,8 @@ app.post('/api/audit/exports', requireAuth, async (req: AuthRequest, res) => {
     });
     res.status(201).json({ export: created });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to record audit export';
-    res.status(500).json({ error: message });
+    console.error('Audit export error:', error);
+    res.status(500).json({ error: 'Failed to record audit export' });
   }
 });
 
@@ -126,8 +132,8 @@ app.post('/api/audit/annotations', requireAuth, async (req: AuthRequest, res) =>
     });
     res.status(201).json({ annotation: created });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to save annotation';
-    res.status(500).json({ error: message });
+    console.error('Audit annotation error:', error);
+    res.status(500).json({ error: 'Failed to save annotation' });
   }
 });
 

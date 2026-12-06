@@ -10,20 +10,28 @@ import {
   CheckCircle2,
   Database,
   ExternalLink,
-  HelpCircle,
+  Layers,
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, toSafeExternalUrl } from '../lib/utils';
 import { GroupCard, InlineBloombergMetric, GROUP_META, type SemanticGroup } from './SignalMetric';
 
-const gdpByYear: Record<'2023' | '2024' | '2025', number> = {
-  '2023': 5139.6,
-  '2024': 5391.62,
-  '2025': 5865.88,
+type TabKey = 'landscape' | 'digital_bus' | 'simulation' | 'dli_tracker' | 'audit_docs';
+
+const gdpByYear: Record<'2023' | '2024' | '2025', { val: number; yoyNote: string }> = {
+  '2023': { val: 5139.6, yoyNote: 'базовий рік ряду (World Bank WDI)' },
+  '2024': { val: 5391.62, yoyNote: '+4,90% номінально vs 2023 (менше населення у знаменнику)' },
+  '2025': { val: 5865.88, yoyNote: '+8,79% номінально vs 2024 (інфляція + менше населення)' },
 };
 
-export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => void }) {
+export function SimulationTab({
+  onDrillDown,
+  onNavigateTab,
+}: {
+  onDrillDown: (code: string) => void;
+  onNavigateTab?: (tab: TabKey) => void;
+}) {
   const [cohortSize, setCohortSize] = useState<number>(10000);
   const [supervisionMode, setSupervisionMode] = useState<'local' | 'international'>('local');
   const [selectedGdpYear, setSelectedGdpYear] = useState<'2023' | '2024' | '2025'>('2025');
@@ -55,7 +63,7 @@ export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => 
       adjustedRoiUsd,
       assumptionImpactPct,
       gateStatus,
-      gdpPerCapita: gdpByYear[selectedGdpYear],
+      gdpInfo: gdpByYear[selectedGdpYear],
       savingsVsIntlUsd: safeCohort * (163.14 - 35.04),
     };
   }, [cohortSize, supervisionMode, selectedGdpYear, assumptionAdjustmentPct]);
@@ -65,95 +73,114 @@ export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => 
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className="space-y-6"
+      className="space-y-5"
     >
-      {/* Plain-Language 15-Second Explainer: WHO ARE LOCAL VS INTERNATIONAL SUPERVISORS? */}
-      <GroupCard
-        group="PROVIDERS"
-        title="Зрозуміло за 15 секунд: хто такий «Локальний» і «Міжнародний» супервізор?"
-        registryCode="R-011"
-        onDrillDown={() => onDrillDown('R-011')}
-      >
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs leading-relaxed">
-          <div className="rounded-lg border border-[#1C5A52]/25 dark:border-[#2C6E64]/40 bg-[#F2EADB]/70 dark:bg-[#07161E]/80 p-3.5 space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 font-bold text-[#07161E] dark:text-[#E8DCA8]">
-              <HelpCircle size={14} className="text-[#1C5A52] dark:text-[#4CA496]" aria-hidden="true" />
-              Хто надає допомогу в WHO PM+?
-            </div>
-            <p className="text-[#3A2F1D] dark:text-[#D9C9A8]">
-              5 коротких сесій проводять навчені консультанти у громаді (не обов’язково лікарі-психіатри). Щоб вони не помилялися, їх навчає і щотижня перевіряє старший наставник — <strong>супервізор</strong>.
+      {/* 15-Second Visual Comparison Strip (Replaces dense 3-paragraph wall) */}
+      <GroupCard group="PROVIDERS" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[#07161E] dark:text-[#E8DCA8]">
+              Чому вибір супервізора змінює бюджет у 4,66 раза (15-сек порівняння)
+            </h2>
+            <p className="text-xs text-[#4E4639] dark:text-[#D9C9A8] mt-0.5">
+              <strong>Чесне застереження (DATA-9):</strong> ціни $35,04 та $163,14 взяті з РКД у Пакистані (Hamdani 2020, PKR 3 645 / 16 967) — в Україні власний тариф PM+ ще не порахований.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => onDrillDown('R-011')}
+            className="text-xs font-semibold text-[#0B3A4D] dark:text-[#4CA496] underline whitespace-nowrap shrink-0"
+          >
+            Як це пораховано? (R-011 / R-012)
+          </button>
+        </div>
 
-          <div className="rounded-lg border border-[#1C5A52]/35 dark:border-[#4CA496]/50 bg-[#E9F5F0]/75 dark:bg-[#092836]/60 p-3.5 space-y-1.5">
-            <div className="font-bold text-[#123C3A] dark:text-[#4CA496]">
-              Місцевий (локальний) супервізор — $35,04 за курс
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Local Supervisor Visual Bar */}
+          <button
+            type="button"
+            onClick={() => setSupervisionMode('local')}
+            className={cn(
+              'text-left rounded-xl border p-4 transition-all space-y-2.5',
+              supervisionMode === 'local'
+                ? 'border-[#2C6E64] bg-[#E9F5F0]/80 dark:bg-[#0B2422] ring-1 ring-[#2C6E64]'
+                : 'border-[#1C5A52]/25 bg-[#F2EADB]/60 dark:bg-[#07161E]/75 hover:border-[#2C6E64]'
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#123C3A] dark:text-[#4CA496]">
+                1. Місцевий супервізор (свій наставник)
+              </span>
+              <span className="text-[10px] font-mono font-semibold text-[#9E6E08] dark:text-[#FFCB4D]">
+                Бенчмарк Пакистану (DATA-9)
+              </span>
             </div>
-            <p className="text-[#07161E] dark:text-[#E9DEC9]">
-              Це український (місцевий) досвідчений психолог-наставник, який працює всередині країни: <strong>без авіаквитків, готелів і закордонних ставок</strong>. Вартість 5 сесій на 1 людину — лише <strong>$35,04</strong> (PKR 3 645).
-            </p>
-          </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-2xl sm:text-3xl font-bold tabular-nums text-[#07161E] dark:text-[#F2EADB]">
+                $35,04
+              </span>
+              <span className="text-xs text-[#4E4639] dark:text-[#D9C9A8] tabular-nums">
+                PKR 3 645 · 5 сесій / особу
+              </span>
+            </div>
+            <div className="h-2.5 w-full rounded-full bg-[#E9DEC9] dark:bg-[#07161E] overflow-hidden">
+              <div className="h-full bg-[#2C6E64] rounded-full" style={{ width: '21.5%' }} />
+            </div>
+            <div className="text-[11px] text-[#3A2F1D] dark:text-[#D9C9A8]">
+              Місцевий психолог-наставник працює без перельотів і добових · ICER $6/бал HADS.
+            </div>
+          </button>
 
-          <div className="rounded-lg border border-[#D35F1E]/35 dark:border-[#FB9826]/45 bg-[#FDF6F0] dark:bg-[#1D120B]/80 p-3.5 space-y-1.5">
-            <div className="font-bold text-[#B5481A] dark:text-[#FB9826]">
-              Міжнародний супервізор — $163,14 за курс (у 4,66× дорожче)
+          {/* International Supervisor Visual Bar */}
+          <button
+            type="button"
+            onClick={() => setSupervisionMode('international')}
+            className={cn(
+              'text-left rounded-xl border p-4 transition-all space-y-2.5',
+              supervisionMode === 'international'
+                ? 'border-[#D35F1E] bg-[#FDF6F0] dark:bg-[#1D120B] ring-1 ring-[#D35F1E]'
+                : 'border-[#D35F1E]/30 bg-[#F2EADB]/60 dark:bg-[#07161E]/75 hover:border-[#D35F1E]'
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#B5481A] dark:text-[#FB9826]">
+                2. Міжнародний супервізор (запрошений експерт)
+              </span>
+              <span className="text-[11px] font-mono font-bold text-[#B81818] dark:text-[#FF5A52]">
+                у 4,66× дорожче
+              </span>
             </div>
-            <p className="text-[#07161E] dark:text-[#E9DEC9]">
-              Запрошений іноземний експерт із перельотами, добовими та валютним гонораром (PKR 16 967). Результат для пацієнта той самий, але ціна зростає на <strong>+$128,10</strong> на кожній людині.
-            </p>
-          </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-2xl sm:text-3xl font-bold tabular-nums text-[#07161E] dark:text-[#F2EADB]">
+                $163,14
+              </span>
+              <span className="text-xs text-[#4E4639] dark:text-[#D9C9A8] tabular-nums">
+                PKR 16 967 · 5 сесій / особу
+              </span>
+            </div>
+            <div className="h-2.5 w-full rounded-full bg-[#E9DEC9] dark:bg-[#07161E] overflow-hidden">
+              <div className="h-full bg-[#D35F1E] rounded-full" style={{ width: '100%' }} />
+            </div>
+            <div className="text-[11px] text-[#3A2F1D] dark:text-[#D9C9A8]">
+              Клінічний ефект той самий, але +$128,10 на кожній людині через валютні гонорари й логістику.
+            </div>
+          </button>
         </div>
       </GroupCard>
 
       {/* Main Interactive Economic Calculator (World Panel Gold-B for ROI) */}
       <GroupCard
         group="WORLD PANEL"
-        title="Симулятор вартості курсу (5 сесій PM+) та макро-віддачі (ROI)"
+        title="Симулятор бюджету (N × ціна курсу) та віддачі (×4,0)"
         registryCode="R-013"
         onDrillDown={() => onDrillDown('R-013')}
-        className="space-y-6"
+        className="space-y-5"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#C8901A]/30 pb-4">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#9E6E08] dark:text-[#FFCB4D]">
-            <Calculator size={15} aria-hidden="true" />
-            <span>
-              Усі формули відкриті: Бюджет = N × ціна курсу (R-011/R-012); Віддача = Бюджет × 4,0 (R-013)
-            </span>
-          </div>
-
-          <div className="inline-flex items-center gap-1 p-1 bg-[#E9DEC9] dark:bg-[#07161E] border border-[#C8901A]/40 rounded-lg self-start">
-            <button
-              type="button"
-              onClick={() => setSupervisionMode('local')}
-              className={cn(
-                'px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0',
-                supervisionMode === 'local'
-                  ? 'bg-[#C8901A] text-[#07161E] font-semibold'
-                  : 'text-[#3A2F1D] dark:text-[#E9DEC9]'
-              )}
-            >
-              Місцевий супервізор ($35,04)
-            </button>
-            <button
-              type="button"
-              onClick={() => setSupervisionMode('international')}
-              className={cn(
-                'px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0',
-                supervisionMode === 'international'
-                  ? 'bg-[#C8901A] text-[#07161E] font-semibold'
-                  : 'text-[#3A2F1D] dark:text-[#E9DEC9]'
-              )}
-            >
-              Міжнародний ($163,14)
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Controls Column */}
           <div className="lg:col-span-4 space-y-4 bg-[#F2EADB]/75 dark:bg-[#07161E]/85 border border-[#C8901A]/40 rounded-lg p-4">
             <div>
-              <label htmlFor="sim-cohort" className="block text-xs font-medium text-[#07161E] dark:text-[#E9DEC9] mb-1.5">
+              <label htmlFor="sim-cohort" className="block text-xs font-semibold text-[#07161E] dark:text-[#E9DEC9] mb-1.5">
                 Скільки людей проходять курс (N, осіб)
               </label>
               <input
@@ -169,8 +196,17 @@ export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => 
             </div>
 
             <div>
-              <div className="text-xs font-medium text-[#07161E] dark:text-[#E9DEC9] mb-1.5">
-                Макро-орієнтир ВВП на душу України (R-015)
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="font-semibold text-[#07161E] dark:text-[#E9DEC9]">
+                  ВВП на душу України (WDI)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onDrillDown('R-015')}
+                  className="font-mono text-[11px] text-[#0B3A4D] dark:text-[#42A4C2] underline"
+                >
+                  R-015
+                </button>
               </div>
               <div className="grid grid-cols-3 gap-1 p-1 bg-[#E9DEC9] dark:bg-[#0B212B] rounded-lg">
                 {(['2023', '2024', '2025'] as const).map((y) => (
@@ -187,23 +223,26 @@ export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => 
                   </button>
                 ))}
               </div>
-              <div className="mt-2">
+              <div className="mt-2 space-y-1">
                 <InlineBloombergMetric
-                  value={`$${calc.gdpPerCapita.toLocaleString('en-US')}`}
+                  value={`$${calc.gdpInfo.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
                   bars={3}
                   barColor="#1C6E86"
                   weightLabel="макро-база WDI"
                   direction="up"
-                  polarity="good"
-                  deltaLabel="USD / особа на рік"
+                  polarity="neutral"
+                  deltaLabel="USD / особу (номінал)"
                 />
+                <p className="text-[11px] text-[#4E4639] dark:text-[#C9B591] leading-snug">
+                  {calc.gdpInfo.yoyNote}
+                </p>
               </div>
             </div>
 
             <div className="pt-2 border-t border-[#C8901A]/25 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <label htmlFor="assumption-slider" className="font-medium text-[#07161E] dark:text-[#E9DEC9]">
-                  Тест порогу припущень (≤10%)
+                <label htmlFor="assumption-slider" className="font-semibold text-[#07161E] dark:text-[#E9DEC9]">
+                  Тест гейту припущень (≤10%)
                 </label>
                 <span className="font-mono font-bold text-[#9E6E08] dark:text-[#FFCB4D]">
                   {calc.assumptionImpactPct.toFixed(1)}%
@@ -220,12 +259,12 @@ export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => 
                 className="w-full accent-[#C8901A]"
               />
               <p className="text-[11px] text-[#4E4639] dark:text-[#C9B591]">
-                При 0% усі числа з першоджерел. Понад 10% розрахунок автоматично блокується протоколом.
+                0% = суворо верифіковані формули. Понад 10% модель блокується (GATE-01).
               </p>
             </div>
           </div>
 
-          {/* Outputs Column */}
+          {/* Outputs Column — Spacious, Zero Clipping */}
           <div className="lg:col-span-8 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <button
@@ -233,18 +272,17 @@ export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => 
                 onClick={() => onDrillDown(supervisionMode === 'local' ? 'R-011' : 'R-012')}
                 className="text-left bg-[#F2EADB]/75 dark:bg-[#07161E]/85 border border-[#C8901A]/40 hover:border-[#C8901A] rounded-lg p-4 space-y-2 transition-colors"
               >
-                <div className="text-xs text-[#4E4639] dark:text-[#D9C9A8]">Бюджет курсу (C)</div>
-                <InlineBloombergMetric
-                  value={`$${calc.totalCostUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })}`}
-                  bars={supervisionMode === 'local' ? 2 : 5}
-                  barColor={supervisionMode === 'local' ? '#2C6E64' : '#FB9826'}
-                  weightLabel={supervisionMode === 'local' ? 'ощадний сценарій' : 'дорогий сценарій'}
-                  direction={supervisionMode === 'local' ? 'down' : 'up'}
-                  polarity={supervisionMode === 'local' ? 'good' : 'bad'}
-                  deltaLabel={`$${calc.unitCostUsd.toFixed(2)} / особу`}
-                />
+                <div className="text-xs font-semibold text-[#4E4639] dark:text-[#D9C9A8]">
+                  Бюджет курсу (C)
+                </div>
+                <div className="text-2xl font-bold tabular-nums text-[#07161E] dark:text-[#F2EADB]">
+                  ${calc.totalCostUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                </div>
+                <div className="text-xs text-[#1C5A52] dark:text-[#4CA496] font-medium">
+                  ${calc.unitCostUsd.toFixed(2)} / особу (Пакистан DATA-9)
+                </div>
                 <div className="text-[11px] text-[#0B3A4D] dark:text-[#42A4C2] underline">
-                  Паспорт {supervisionMode === 'local' ? 'R-011' : 'R-012'} (Hamdani, стор. 625–627)
+                  Паспорт {supervisionMode === 'local' ? 'R-011' : 'R-012'} →
                 </div>
               </button>
 
@@ -253,18 +291,17 @@ export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => 
                 onClick={() => onDrillDown(supervisionMode === 'local' ? 'R-011' : 'R-012')}
                 className="text-left bg-[#F2EADB]/75 dark:bg-[#07161E]/85 border border-[#C8901A]/40 hover:border-[#C8901A] rounded-lg p-4 space-y-2 transition-colors"
               >
-                <div className="text-xs text-[#4E4639] dark:text-[#D9C9A8]">Ціна 1 балу покращення (ICER)</div>
-                <InlineBloombergMetric
-                  value={`$${calc.icerPerHadsUsd}`}
-                  bars={supervisionMode === 'local' ? 2 : 4}
-                  barColor={supervisionMode === 'local' ? '#2C6E64' : '#FB9826'}
-                  weightLabel="ефективність витрат"
-                  direction={supervisionMode === 'local' ? 'down' : 'up'}
-                  polarity={supervisionMode === 'local' ? 'good' : 'bad'}
-                  deltaLabel={supervisionMode === 'local' ? 'PKR 588 / бал HADS' : 'PKR 2 957 / бал HADS'}
-                />
+                <div className="text-xs font-semibold text-[#4E4639] dark:text-[#D9C9A8]">
+                  Ціна 1 балу HADS (ICER)
+                </div>
+                <div className="text-2xl font-bold tabular-nums text-[#07161E] dark:text-[#F2EADB]">
+                  ${calc.icerPerHadsUsd}
+                </div>
+                <div className="text-xs text-[#4E4639] dark:text-[#D9C9A8] font-medium">
+                  {supervisionMode === 'local' ? 'PKR 588 / 1 бал покращення' : 'PKR 2 957 / 1 бал покращення'}
+                </div>
                 <div className="text-[11px] text-[#4E4639] dark:text-[#C9B591]">
-                  Скільки коштує покращити стан на 1 бал HADS
+                  Вартість зниження тривоги/депресії
                 </div>
               </button>
 
@@ -277,33 +314,28 @@ export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => 
                   Очікувана віддача (ROI)
                 </div>
                 {calc.gateStatus === 'REJECTED_OVER_10_PCT' ? (
-                  <div className="text-sm font-bold text-[#B81818] dark:text-[#FF5A52]">
+                  <div className="text-sm font-bold text-[#B81818] dark:text-[#FF5A52] py-2">
                     ЗАБЛОКОВАНО (&gt;10% припущень)
                   </div>
                 ) : (
-                  <InlineBloombergMetric
-                    value={`$${calc.adjustedRoiUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })}`}
-                    bars={5}
-                    barColor="#F5A300"
-                    weightLabel="головний показник ROI"
-                    direction="up"
-                    polarity="roi"
-                    deltaLabel={
-                      calc.assumptionImpactPct > 0
-                        ? `⚠ +${calc.assumptionImpactPct}% припущ.`
-                        : '4,0× (Chisholm 2016)'
-                    }
-                  />
+                  <>
+                    <div className="text-2xl font-bold tabular-nums text-[#9E6E08] dark:text-[#FFCB4D]">
+                      ${calc.adjustedRoiUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                    </div>
+                    <div className="text-xs text-[#9E6E08] dark:text-[#FFCB4D] font-medium">
+                      ▲ 4,0× (модель ВООЗ OneHealth)
+                    </div>
+                  </>
                 )}
                 <div className="text-[11px] text-[#0B3A4D] dark:text-[#FFCB4D] underline">
-                  Паспорт R-013 (The Lancet Psychiatry, стор. 415–421)
+                  Паспорт R-013 (Lancet 2016) →
                 </div>
               </button>
             </div>
 
             <div
               className={cn(
-                'rounded-lg border p-4 text-xs flex items-start gap-2.5',
+                'rounded-lg border p-4 text-xs flex flex-wrap items-center justify-between gap-3',
                 calc.gateStatus === 'REJECTED_OVER_10_PCT'
                   ? 'bg-[#FDF0EE] dark:bg-[#1F0B0B] border-[#C0391A] text-[#7F1D1D] dark:text-[#FFD6D2]'
                   : calc.gateStatus === 'WARN_5_TO_10_PCT'
@@ -311,23 +343,34 @@ export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => 
                     : 'bg-[#F2EADB]/85 dark:bg-[#07161E]/85 border-[#1C5A52]/40 text-[#07161E] dark:text-[#E9DEC9]'
               )}
             >
-              {calc.gateStatus === 'REJECTED_OVER_10_PCT' ? (
-                <AlertTriangle size={16} className="shrink-0 mt-0.5 text-[#B81818] dark:text-[#FF5A52]" />
-              ) : (
-                <BookOpen size={16} className="shrink-0 mt-0.5 text-[#1C5A52] dark:text-[#4CA496]" />
-              )}
-              <div className="space-y-1 leading-relaxed">
+              <div className="flex items-start gap-2.5 max-w-2xl leading-relaxed">
+                {calc.gateStatus === 'REJECTED_OVER_10_PCT' ? (
+                  <AlertTriangle size={16} className="shrink-0 mt-0.5 text-[#B81818] dark:text-[#FF5A52]" />
+                ) : (
+                  <BookOpen size={16} className="shrink-0 mt-0.5 text-[#1C5A52] dark:text-[#4CA496]" />
+                )}
                 <div>
                   {calc.gateStatus === 'REJECTED_OVER_10_PCT' ? (
-                    <strong>Розрахунок не прийнято:</strong>
+                    <>
+                      <strong>Розрахунок не прийнято:</strong> вплив припущення ({calc.assumptionImpactPct}%) перевищує 10% (GATE-01).
+                    </>
                   ) : (
-                    <strong>Економія від локалізації кадрів:</strong>
-                  )}{' '}
-                  {calc.gateStatus === 'REJECTED_OVER_10_PCT'
-                    ? `Вплив непідтвердженого припущення становить ${calc.assumptionImpactPct}%, що перевищує допустимий поріг 10% (GATE-01). Зменште припущення до ≤ 5%.`
-                    : `Обираючи українського супервізора замість закордонного для ${calc.safeCohort.toLocaleString('uk-UA')} осіб, програма заощаджує $${calc.savingsVsIntlUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })} бюджету без втрати клінічної ефективності.`}
+                    <>
+                      <strong>Головний висновок для України:</strong> абсолютні суми в USD потребують заміни на тариф НСЗУ, але співвідношення <strong>4,66×</strong> доводить економію <strong>${calc.savingsVsIntlUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })}</strong> (на {calc.safeCohort.toLocaleString('uk-UA')} осіб) при підготовці місцевих супервізорів.
+                    </>
+                  )}
                 </div>
               </div>
+
+              {onNavigateTab && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('dli_tracker')}
+                  className="font-semibold text-[#0B3A4D] dark:text-[#FFCB4D] hover:underline whitespace-nowrap shrink-0"
+                >
+                  Крок 4: DLI &amp; Бенчмарки →
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -336,7 +379,13 @@ export function SimulationTab({ onDrillDown }: { onDrillDown: (code: string) => 
   );
 }
 
-export function DigitalBusTab({ onDrillDown }: { onDrillDown: (code: string) => void }) {
+export function DigitalBusTab({
+  onDrillDown,
+  onNavigateTab,
+}: {
+  onDrillDown: (code: string) => void;
+  onNavigateTab?: (tab: TabKey) => void;
+}) {
   const [mockReferrals, setMockReferrals] = useState<
     Array<{
       tokenizedReferralId: string;
@@ -383,7 +432,7 @@ export function DigitalBusTab({ onDrillDown }: { onDrillDown: (code: string) => 
           className="lg:col-span-7 space-y-4"
         >
           <p className="text-xs text-[#4E4639] dark:text-[#D9C9A8] leading-relaxed">
-            Зараз державні дані первинної ланки (<strong>&gt;260 000 пацієнтів у ЕСОЗ за 2025 рік</strong>) та гуманітарна звітність партнерів (<strong>ActivityInfo / KoBo / 4W</strong>) існують у різних базах. Без єдиного знеособленого шлюзу неможливо точно порахувати перетин аудиторій.
+            Державні дані первинної ланки (<strong>&gt;260 000 пацієнтів у ЕСОЗ за 2025 рік</strong>) та гуманітарна звітність (<strong>ActivityInfo / KoBo / 4W</strong>) не мають спільного шлюзу. Через це ми бачимо дві окремі колонки цифр, але не знаємо скільки людей пораховано двічі.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -400,47 +449,60 @@ export function DigitalBusTab({ onDrillDown }: { onDrillDown: (code: string) => 
                 <ArrowRight size={12} aria-hidden="true" />
               </div>
               <p className="text-[#3A2F1D] dark:text-[#D9C9A8]">
-                Криптографічний хеш ID (без передачі ПІБ), валідація кодів ролей та дедуплікація.
+                Токенізований хеш ID (без ПІБ), дедуплікація та валідація кодів ролей.
               </p>
             </div>
 
             <div className="rounded-lg border border-[#1C5A52]/35 bg-[#F2EADB]/70 dark:bg-[#07161E]/80 p-3.5 space-y-1">
               <div className="font-bold text-[#123C3A] dark:text-[#4CA496]">3. ЕСОЗ / НСЗУ</div>
               <p className="text-[#3A2F1D] dark:text-[#D9C9A8]">
-                Звірка з пакетом mhGAP (&gt;2 000 закладів) і якістю за стандартом World Bank SDI.
+                Звірка з пакетом mhGAP (&gt;2 000 закладів) і оцінкою якості.
               </p>
             </div>
           </div>
+
+          {onNavigateTab && (
+            <div className="pt-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('simulation')}
+                className="text-xs font-semibold text-[#0B3A4D] dark:text-[#FFCB4D] hover:underline"
+              >
+                Крок 3: Порахувати бюджет у Симуляції →
+              </button>
+            </div>
+          )}
         </GroupCard>
 
-        <GroupCard group="COLLISION" title="Стан публічної телеметрії" className="lg:col-span-5 space-y-3">
+        <GroupCard group="COLLISION" title="Чи запрацює це на відкритих даних сьогодні?" className="lg:col-span-5 space-y-3">
           <InlineBloombergMetric
-            value="Немає даних"
-            bars={1}
+            value="Лише частково"
+            bars={2}
             barColor={GROUP_META.COLLISION.accent}
-            weightLabel="відсутній публічний % перетину"
+            weightLabel="немає публічної звірки ID"
             direction="flat"
-            polarity="neutral"
-            deltaLabel="чесна фіксація прогалини"
+            polarity="bad"
+            deltaLabel="закриті реєстри"
             large
           />
-          <p className="text-xs text-[#3A2F1D] dark:text-[#E9DEC9] leading-relaxed">
-            Відповідно до протоколу Anti-Haltura (`DATA-2` та `GATE-04`), ми не показуємо вигаданий відсоток синхронізації (будь-які непідтверджені заглушки вилучені), доки державний шлюз не оприлюднить реальну статистику.
-          </p>
+          <ul className="text-xs text-[#3A2F1D] dark:text-[#E9DEC9] space-y-1.5 leading-relaxed">
+            <li>• <strong>Відкриті дані є:</strong> агрегати ЕСОЗ ПМД, звіти World Bank HEAL та бюлетені WHO 4W.</li>
+            <li>• <strong>Чого немає у відкритому доступі:</strong> токенізованого перетину пацієнтів MIS ↔ ЕСОЗ, клінічної динаміки до/після та українського мікрокостингу PM+.</li>
+          </ul>
         </GroupCard>
       </section>
 
-      {/* Live Contract Mockup Bus Preview (explicitly tagged isMockup: true) */}
+      {/* Live Contract Mockup Bus Preview */}
       <GroupCard
         group="ANALYTICAL"
-        title="Живий контракт Mockup Bus (/api/v1/mock/ecoz/referrals)"
+        title="Контракт Mockup Bus для тестування інтеграції (/api/v1/mock/ecoz/referrals)"
         className="space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2 text-xs text-[#B5481A] dark:text-[#FB9826] font-semibold">
             <AlertTriangle size={14} aria-hidden="true" />
             <span>
-              ДЕМОНСТРАЦІЙНИЙ КОНТРАКТ (isMockup: true) — тестові структури пакетів, не клінічна статистика
+              ДЕМОНСТРАЦІЙНИЙ КОНТРАКТ (isMockup: true) — схема передачі пакетів, не клінічна статистика
             </span>
           </div>
           <button
@@ -488,6 +550,7 @@ interface BenchmarkItem {
   org: 'World Bank' | 'McKinsey Health Institute';
   group: SemanticGroup;
   product: string;
+  compositeStructure: string[];
   methodology: string;
   sourceUrl: string;
   pageLocator: string;
@@ -496,7 +559,9 @@ interface BenchmarkItem {
   direction: 'up' | 'down' | 'flat';
   polarity: 'good' | 'bad' | 'roi' | 'neutral';
   deltaLabel: string;
-  ukraineParityStatus: string;
+  openDataAvailability: 'Покрито агрегатами' | 'Частково відкрито' | 'Відсутнє у відкритих даних';
+  whatUkraineHas: string;
+  whatIsMissing: string;
   drillCode: string;
 }
 
@@ -506,6 +571,11 @@ const externalBenchmarkMatrix: BenchmarkItem[] = [
     org: 'World Bank',
     group: 'DONORS',
     product: 'HEAL Ukraine (P180245) Results Framework & PBCs',
+    compositeStructure: [
+      'Component 1: Первинна допомога та MHPSS ($100M IBRD)',
+      'Performance-Based Conditions (PBC): етапи виплат прив’язані до факту надання послуг',
+      'PDO Indicator: кількість отримувачів послуг ментального здоров’я (500k → 540k → 655k+)',
+    ],
     methodology: 'World Bank IPF Results Measurement / Disbursement PBC milestones',
     sourceUrl: 'https://documents.worldbank.org/curated/en/099155012092231772',
     pageLocator: 'Results Framework & Component 1 (PAD5232 + ISR)',
@@ -514,7 +584,9 @@ const externalBenchmarkMatrix: BenchmarkItem[] = [
     direction: 'up',
     polarity: 'good',
     deltaLabel: 'з 500k таргету',
-    ukraineParityStatus: 'ПОВНА ПОРІВНЯННІСТЬ: 500k таргет (R-001) → 540k у 2024 (R-002) → 655k+ (R-003).',
+    openDataAvailability: 'Покрито агрегатами',
+    whatUkraineHas: 'Публічні звіти ISR та PAD5232 (R-001..R-003) доступні відкрито.',
+    whatIsMissing: 'Розбивка якості клінічного результату (до/після лікування) на рівні громад.',
     drillCode: 'R-003',
   },
   {
@@ -522,15 +594,22 @@ const externalBenchmarkMatrix: BenchmarkItem[] = [
     org: 'World Bank',
     group: 'DONORS',
     product: 'PHCPI & Vital Signs Profile (Progression Model)',
-    methodology: 'Рубрикована оцінка 4 стовпів (Financing, Capacity, Performance, Equity) у 32–33 мірах',
+    compositeStructure: [
+      'Financing: частка фінансування ПМД та захист від неформальних доплат',
+      'Capacity: укомплектованість кадрами, інфраструктура, цифрові системи',
+      'Performance & Equity: якість діагностики, доступність для ВПО/сіл',
+    ],
+    methodology: 'Рубрикована оцінка 4 стовпів у 33 субдоменах (шкала готовності 1–4)',
     sourceUrl: 'https://improvingphc.org/',
-    pageLocator: 'PHC Progression Model Assessment Guide',
-    metricValue: '4 стовпи',
+    pageLocator: 'PHC Progression Model Assessment Guide (33 Subdomains)',
+    metricValue: '33 субдомени',
     bars: 4,
     direction: 'flat',
     polarity: 'neutral',
-    deltaLabel: 'рівні 1–4 готовності',
-    ukraineParityStatus: 'ПОРІВНЯННІСТЬ ЧАСТКОВА: Є охоплення ПМД (>260k, R-004), але потрібна оцінка готовності закладів по регіонах.',
+    deltaLabel: '4 стовпи готовності',
+    openDataAvailability: 'Частково відкрито',
+    whatUkraineHas: 'НСЗУ публікує контракти >2 000 закладів ПМД та >260k пацієнтів (R-004).',
+    whatIsMissing: 'Немає регіональної матриці готовності по всіх 33 субдоменах (особливо кадри й equity).',
     drillCode: 'R-004',
   },
   {
@@ -538,15 +617,22 @@ const externalBenchmarkMatrix: BenchmarkItem[] = [
     org: 'World Bank',
     group: 'PROVIDERS',
     product: 'Service Delivery Indicators (SDI — Health)',
-    methodology: '2-візитний аудит закладів (плановий і неоголошений) + клінічні віньєтки know-do gap',
+    compositeStructure: [
+      'Module 1: Оголошений візит — наявність обладнання, ліків і протоколів у клініці',
+      'Module 2: Неоголошений візит — фактична присутність лікарів (absenteeism rate)',
+      'Module 3: Клінічні віньєтки — перевірка know-do gap (чи правильно лікар веде депресію/ПТСР)',
+    ],
+    methodology: '2-візитний польовий аудит закладів + стандартизовані клінічні сценарії',
     sourceUrl: 'https://www.sdindicators.org/',
     pageLocator: 'SDI Health Survey Methodology & Vignettes Protocol',
     metricValue: '2 візити',
     bars: 4,
     direction: 'up',
     polarity: 'good',
-    deltaLabel: 'якість + присутність',
-    ukraineParityStatus: 'ПРОГАЛИНА ДАНИХ: Рекомендовано додати клінічні віньєтки для перевірки якості mhGAP і PM+ на «останній милі».',
+    deltaLabel: 'know-do gap аудит',
+    openDataAvailability: 'Відсутнє у відкритих даних',
+    whatUkraineHas: 'Дані ЕСОЗ фіксують сам факт кодування візиту mhGAP.',
+    whatIsMissing: 'У відкритих даних немає вимірювання реальної клінічної точності (know-do gap) лікарів ПМД.',
     drillCode: 'R-004',
   },
   {
@@ -554,15 +640,22 @@ const externalBenchmarkMatrix: BenchmarkItem[] = [
     org: 'World Bank',
     group: 'OPERATIONAL',
     product: 'HEFPI (Health Equity & Financial Protection)',
-    methodology: 'Гармонізація >1 600 домогосподарських опитувань (DHS/MICS) за квінтилями доходу та out-of-pocket витратами',
+    compositeStructure: [
+      'Catastrophic Health Spending (10% / 25% пороги доходу домогосподарства)',
+      'Out-of-Pocket (OOP): прямі витрати з кишені на ліки та психологів',
+      'Income Quintiles: нерівність доступу між найбіднішими 20% і найбагатшими 20%',
+    ],
+    methodology: 'Гармонізація >1 600 національних опитувань домогосподарств (DHS / MICS / LSMS)',
     sourceUrl: 'https://datatopics.worldbank.org/health-equity-and-financial-protection/',
     pageLocator: 'HEFPI DataBank Methodology (~200 країн)',
     metricValue: '>1 600 опит.',
     bars: 3,
     direction: 'flat',
     polarity: 'neutral',
-    deltaLabel: 'фінансовий захист',
-    ukraineParityStatus: 'ПРОГАЛИНА ДАНИХ: Потрібно відстежувати витрати родин ВПО/ветеранів на приватних психологів поза ПМГ.',
+    deltaLabel: 'захист від витрат',
+    openDataAvailability: 'Відсутнє у відкритих даних',
+    whatUkraineHas: 'Номінальний ВВП/душу WDI (R-015) як макро-орієнтир.',
+    whatIsMissing: 'Немає відкритих панельних даних про витрати родин ВПО та ветеранів «з кишені» на неформальних психологів.',
     drillCode: 'R-015',
   },
   {
@@ -570,15 +663,22 @@ const externalBenchmarkMatrix: BenchmarkItem[] = [
     org: 'McKinsey Health Institute',
     group: 'OPERATIONAL',
     product: 'Employee Health Platform (WEF/MHI Thriving Workplaces, 2025)',
-    methodology: 'Глобальне опитування >30 000 працівників у 30 країнах + індекс презентеїзму',
+    compositeStructure: [
+      'Holistic Health Score: фізичне, психічне, соціальне, духовне благополуччя (57% у світі)',
+      'Presenteeism Index: втрата продуктивності працівника на робочому місці без лікарняного',
+      'Organizational Enablers: навантаження, психологічна безпека, гнучкість',
+    ],
+    methodology: 'Глобальне опитування n > 30 000 працівників у 30 країнах + індекс презентеїзму',
     sourceUrl: 'https://www.mckinsey.com/mhi/our-insights/thriving-workplaces-how-employers-can-improve-productivity-and-change-lives',
-    pageLocator: 'Executive Summary, стор. 4–8 (43 стор.)',
+    pageLocator: 'Executive Summary & Findings, стор. 4–8 (43 стор.)',
     metricValue: '57%',
     bars: 3,
     direction: 'down',
     polarity: 'bad',
-    deltaLabel: 'добре здоров’я',
-    ukraineParityStatus: 'ПОРІВНЯННІСТЬ ЗАДАНА (R-016): ЕСОЗ бачить лише лікарняні, тому втрати презентеїзму на роботі фіксуються як прогалина.',
+    deltaLabel: '43% дефіцит у світі',
+    openDataAvailability: 'Відсутнє у відкритих даних',
+    whatUkraineHas: 'Глобальний орієнтир R-016 (57%) і модель ROI 4:1 (R-013).',
+    whatIsMissing: 'Держстат та ЕСОЗ бачать лише лікарняні, а не приховані втрати презентеїзму на підприємствах України.',
     drillCode: 'R-016',
   },
   {
@@ -586,20 +686,37 @@ const externalBenchmarkMatrix: BenchmarkItem[] = [
     org: 'McKinsey Health Institute',
     group: 'ANALYTICAL',
     product: 'Global Brain Capital Dashboard & Healthspan Model',
-    methodology: '3 стовпи (Brain Health, Brain Skills, Drivers) · >60–100 індикаторів · EMEA / OECD NIPI',
+    compositeStructure: [
+      'Pillar 1 — Brain Health: тягар психічних та неврологічних розладів (DALY / функціонування)',
+      'Pillar 2 — Brain Skills: когнітивна стійкість, перекваліфікація, цифрові навички',
+      'Pillar 3 — Drivers: освіта, робоче середовище, соціальна підтримка (>100 індикаторів)',
+    ],
+    methodology: '3 стовпи · >60–100 гармонізованих індикаторів · EMEA / OECD NIPI + IHME DALY',
     sourceUrl: 'https://research.euromed-economists.org/brain-capital-dashboard/',
     pageLocator: 'Global Brain Capital Dashboard Pillars Documentation',
-    metricValue: '3 стовпи',
+    metricValue: '100+ інд.',
     bars: 5,
     direction: 'up',
     polarity: 'good',
     deltaLabel: 'Health + Brain Skills',
-    ukraineParityStatus: 'ПОРІВНЯННІСТЬ ЧЕРЕЗ WHODAS 2.0 (R-009): Функціональне відновлення у PM+ з’єднується з макро-ROI 4:1 (R-013).',
+    openDataAvailability: 'Частково відкрито',
+    whatUkraineHas: 'Клінічний доказ відновлення працездатності WHODAS 2.0 (R-009: −4,17 бала).',
+    whatIsMissing: 'Немає інтеграції між медичними картками ЕСОЗ та програмами перекваліфікації ветеранів/ВПО.',
     drillCode: 'R-009',
   },
 ];
 
-export function DliTrackerTab({ onDrillDown }: { onDrillDown: (code: string) => void }) {
+export function DliTrackerTab({
+  onDrillDown,
+  onNavigateTab,
+}: {
+  onDrillDown: (code: string) => void;
+  onNavigateTab?: (tab: TabKey) => void;
+}) {
+  const [selectedBenchmark, setSelectedBenchmark] = useState<BenchmarkItem | null>(
+    externalBenchmarkMatrix[0]
+  );
+
   const milestones = [
     {
       code: 'R-001',
@@ -666,97 +783,161 @@ export function DliTrackerTab({ onDrillDown }: { onDrillDown: (code: string) => 
         </div>
       </GroupCard>
 
-      {/* Benchmark Comparability Matrix: World Bank & McKinsey Health Institute */}
+      {/* Benchmark Comparability: Explicit WHO-vs-WHOM + Dedicated Breakdown Page per Composite Product */}
       <GroupCard
         group="ANALYTICAL"
-        title="Бенчмарк порівнянності: World Bank та McKinsey Health Institute (повна атрибуція)"
-        className="space-y-4"
+        title="Бенчмарк: Наш дашборд MHPSS України VS 6 композитних індексів World Bank і McKinsey"
+        className="space-y-5"
       >
-        <p className="text-xs text-[#4E4639] dark:text-[#D9C9A8] leading-relaxed">
-          Кожен рядок зіставляє наш дашборд із глобальними аналітичними стандартами Світового банку та MHI, фіксуючи методологію, пряме посилання і чесний статус порівнянності (без приховування прогалин даних).
-        </p>
-
-        <div className="overflow-x-auto border border-[#2E6B5C]/30 dark:border-[#5C8C72]/40 rounded-lg bg-white/90 dark:bg-[#07161E]/85">
-          <table className="w-full text-left border-collapse min-w-[960px] text-xs">
-            <thead>
-              <tr className="border-b border-[#2E6B5C]/25 dark:border-[#5C8C72]/40 bg-[#E9DEC9]/60 dark:bg-[#0B212B] text-[#07161E] dark:text-[#E8DCA8]">
-                <th className="py-3 px-4 font-semibold w-[22%]">Бенчмарк-продукт та URL</th>
-                <th className="py-3 px-4 font-semibold w-[22%]">Методологія та локатор</th>
-                <th className="py-3 px-4 font-semibold w-[22%]">Орієнтир (Bloomberg)</th>
-                <th className="py-3 px-4 font-semibold w-[34%]">Порівнянність із дашбордом України</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#2E6B5C]/20 dark:divide-[#5C8C72]/25">
-              {externalBenchmarkMatrix.map((item) => {
-                const gMeta = GROUP_META[item.group];
-                return (
-                  <tr
-                    key={item.id}
-                    className="align-top hover:bg-[#F2EADB]/70 dark:hover:bg-[#123C3A]/30 transition-colors"
-                  >
-                    <td className="py-3.5 px-4 space-y-1">
-                      <div className={cn('inline-flex items-center gap-1.5 text-[11px] font-semibold', gMeta.accentTextClass)}>
-                        {item.org === 'World Bank' ? (
-                          <Building2 size={12} aria-hidden="true" />
-                        ) : (
-                          <Briefcase size={12} aria-hidden="true" />
-                        )}
-                        <span>
-                          {gMeta.label} · {item.org}
-                        </span>
-                      </div>
-                      <div className="font-bold text-[#07161E] dark:text-[#F2EADB]">{item.product}</div>
-                      <a
-                        href={item.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B3A4D] dark:text-[#42A4C2] underline"
-                      >
-                        Першоджерело <ExternalLink size={10} aria-hidden="true" />
-                      </a>
-                    </td>
-
-                    <td className="py-3.5 px-4 text-[#3A2F1D] dark:text-[#D9C9A8] leading-relaxed">
-                      <div>{item.methodology}</div>
-                      <div className="text-[11px] text-[#4E4639] dark:text-[#C9B591] mt-1">
-                        Локатор: {item.pageLocator}
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <InlineBloombergMetric
-                        value={item.metricValue}
-                        bars={item.bars}
-                        barColor={gMeta.accent}
-                        weightLabel="опорний бенчмарк"
-                        direction={item.direction}
-                        polarity={item.polarity}
-                        deltaLabel={item.deltaLabel}
-                      />
-                    </td>
-
-                    <td className="py-3.5 px-4 text-[#07161E] dark:text-[#E9DEC9] leading-relaxed space-y-1.5">
-                      <div>{item.ukraineParityStatus}</div>
-                      <button
-                        type="button"
-                        onClick={() => onDrillDown(item.drillCode)}
-                        className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#0B3A4D] dark:text-[#4CA496] underline"
-                      >
-                        <Database size={11} aria-hidden="true" />
-                        Відкрити паспорт {item.drillCode}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+          <p className="text-[#4E4639] dark:text-[#D9C9A8] leading-relaxed max-w-3xl">
+            Кожен із 6 зовнішніх продуктів — це окремий композитний індекс. Оберіть будь-який нижче, щоб відкрити його <strong>окрему картку-розбір</strong>: із чого складається індекс, що Україна вже має на відкритих даних, а яких датасетів бракує.
+          </p>
+          {onNavigateTab && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('audit_docs')}
+              className="font-semibold text-[#0B3A4D] dark:text-[#FFCB4D] hover:underline whitespace-nowrap shrink-0"
+            >
+              Крок 5: Фільтр джерел у Аудиті →
+            </button>
+          )}
         </div>
+
+        {/* Selector Cards for Each of the 6 Composite Benchmarks */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {externalBenchmarkMatrix.map((item) => {
+            const gMeta = GROUP_META[item.group];
+            const isSelected = selectedBenchmark?.id === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedBenchmark(item)}
+                className={cn(
+                  'text-left rounded-lg border p-3.5 transition-all space-y-2',
+                  isSelected
+                    ? 'border-[#C8901A] bg-[#F2EADB] dark:bg-[#092836] ring-1 ring-[#C8901A]'
+                    : 'border-[#2E6B5C]/25 dark:border-[#5C8C72]/35 bg-white/80 dark:bg-[#07161E]/75 hover:border-[#C8901A]'
+                )}
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className={cn('inline-flex items-center gap-1 font-semibold', gMeta.accentTextClass)}>
+                    {item.org === 'World Bank' ? <Building2 size={12} /> : <Briefcase size={12} />}
+                    {item.org}
+                  </span>
+                  <span
+                    className={cn(
+                      'font-mono font-semibold',
+                      item.openDataAvailability === 'Покрито агрегатами'
+                        ? 'text-[#1C5A52] dark:text-[#4CA496]'
+                        : item.openDataAvailability === 'Частково відкрито'
+                          ? 'text-[#9E6E08] dark:text-[#FFCB4D]'
+                          : 'text-[#B81818] dark:text-[#FF5A52]'
+                    )}
+                  >
+                    {item.openDataAvailability}
+                  </span>
+                </div>
+                <div className="text-xs font-bold text-[#07161E] dark:text-[#F2EADB] leading-snug">
+                  {item.product}
+                </div>
+                <InlineBloombergMetric
+                  value={item.metricValue}
+                  bars={item.bars}
+                  barColor={gMeta.accent}
+                  weightLabel="композитний масштаб"
+                  direction={item.direction}
+                  polarity={item.polarity}
+                  deltaLabel={item.deltaLabel}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Dedicated Composite Benchmark Breakdown Panel (Separate sub-page view for each composite metric) */}
+        {selectedBenchmark && (
+          <div className="rounded-xl border border-[#C8901A]/50 bg-[#F2EADB]/85 dark:bg-[#07161E]/90 p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#0E4D63]/15 dark:border-[#C9B36A]/25 pb-3">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9E6E08] dark:text-[#FFCB4D]">
+                  <Layers size={13} aria-hidden="true" />
+                  <span>Паспорт композитного бенчмарка · {selectedBenchmark.org}</span>
+                </div>
+                <h3 className="text-base font-bold text-[#07161E] dark:text-[#F2EADB]">
+                  {selectedBenchmark.product}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {toSafeExternalUrl(selectedBenchmark.sourceUrl) && (
+                  <a
+                    href={toSafeExternalUrl(selectedBenchmark.sourceUrl)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0E4D63] text-white hover:bg-[#0B3A4D]"
+                  >
+                    Першоджерело <ExternalLink size={12} aria-hidden="true" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onDrillDown(selectedBenchmark.drillCode)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#C8901A]/60 text-[#07161E] dark:text-[#FFCB4D]"
+                >
+                  <Database size={12} aria-hidden="true" />
+                  Пов’язаний код {selectedBenchmark.drillCode}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+              <div className="rounded-lg border border-[#0E4D63]/20 dark:border-[#1C6E86]/35 bg-white/85 dark:bg-[#092836]/55 p-3.5 space-y-2">
+                <div className="font-bold text-[#0B3A4D] dark:text-[#42A4C2]">
+                  1. Структура композитного індексу
+                </div>
+                <ul className="space-y-1.5 text-[#3A2F1D] dark:text-[#E9DEC9] leading-relaxed">
+                  {selectedBenchmark.compositeStructure.map((line) => (
+                    <li key={line}>• {line}</li>
+                  ))}
+                </ul>
+                <div className="pt-1 text-[11px] text-[#4E4639] dark:text-[#C9B591]">
+                  <strong>Локатор:</strong> {selectedBenchmark.pageLocator}
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-[#1C5A52]/25 dark:border-[#2C6E64]/45 bg-[#E9F5F0]/75 dark:bg-[#0B2422]/70 p-3.5 space-y-2">
+                <div className="font-bold text-[#123C3A] dark:text-[#4CA496]">
+                  2. Що ми ВЖЕ маємо в Україні (відкриті дані)
+                </div>
+                <p className="text-[#07161E] dark:text-[#E9DEC9] leading-relaxed">
+                  {selectedBenchmark.whatUkraineHas}
+                </p>
+                <div className="text-[11px] text-[#4E4639] dark:text-[#C9B591]">
+                  <strong>Методологія:</strong> {selectedBenchmark.methodology}
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-[#C0391A]/30 dark:border-[#E50914]/40 bg-[#FDF6F5] dark:bg-[#1F0B0B]/75 p-3.5 space-y-2">
+                <div className="font-bold text-[#B81818] dark:text-[#FF5A52]">
+                  3. Чого БРАКУЄ в датасеті України
+                </div>
+                <p className="text-[#07161E] dark:text-[#FFD6D2] leading-relaxed">
+                  {selectedBenchmark.whatIsMissing}
+                </p>
+                <div className="text-[11px] font-semibold text-[#7F1D1D] dark:text-[#FF8A80]">
+                  Статус відкритих даних: {selectedBenchmark.openDataAvailability}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="flex items-center gap-2 text-xs text-[#1C5A52] dark:text-[#4CA496] pt-1">
           <CheckCircle2 size={14} aria-hidden="true" />
           <span>
-            Порівняння з 6 глобальними продуктами WB та MHI верифіковано: 0% вигаданих числових рядків, прогалини даних позначені явно.
+            Порівняння України проти 6 глобальних індексів WB та MHI: 1 індекс покритий агрегатами, 2 — частково, 3 потребують нового збору даних.
           </span>
         </div>
       </GroupCard>

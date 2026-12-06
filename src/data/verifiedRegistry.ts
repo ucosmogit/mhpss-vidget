@@ -8,6 +8,13 @@ export type RegistryGroup =
   | 'WORLD PANEL'
   | 'ANALYTICAL';
 
+export type SourceInstitution =
+  | 'World Bank'
+  | 'МОЗ / НСЗУ'
+  | 'WHO / Health Cluster'
+  | 'McKinsey Health Institute'
+  | 'Академічні РКД';
+
 export interface RegistryPassport {
   code: string;
   name: string;
@@ -18,6 +25,7 @@ export interface RegistryPassport {
   unit: string;
   period: string;
   origin: string;
+  sourceCategory: SourceInstitution;
   methodology: string;
   sourceUrl: string;
   pageLocator: string;
@@ -39,6 +47,7 @@ export interface RegistryGate {
 
 export interface PrimarySourceItem {
   id: string;
+  sourceCategory: SourceInstitution;
   citation: string;
   methodology: string;
   sourceUrl: string;
@@ -60,6 +69,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: 'осіб',
     period: 'Базовий таргет проєкту (PAD 2022/2023)',
     origin: 'World Bank — Health Enhancement and Lifesaving (HEAL Ukraine) Project, Report No. PAD5232 (P180245)',
+    sourceCategory: 'World Bank',
     methodology: 'Результативна рамка інвестиційного фінансування (World Bank IPF Results Framework / PBCs)',
     sourceUrl: 'https://documents.worldbank.org/curated/en/099155012092231772',
     pageLocator: 'Results Framework & Component 1 Description (PAD5232)',
@@ -80,6 +90,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: 'осіб',
     period: '2024 рік',
     origin: 'МОЗ України / World Bank Implementation Status & Results (ISR), P180245 (2024)',
+    sourceCategory: 'World Bank',
     methodology: 'Звітність виконання індикаторів проєкту (World Bank ISR / верифікація МОЗ України)',
     sourceUrl: 'https://projects.worldbank.org/en/projects-operations/project-detail/P180245',
     pageLocator: 'Implementation Status & Results (ISR) — Component 1 Indicator',
@@ -100,6 +111,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: 'осіб (кумулятивно)',
     period: 'Кумулятивно за проєктом (ISR 2025/2026)',
     origin: 'World Bank — HEAL Ukraine (P180245) ISR / Portfolio Outcome Review',
+    sourceCategory: 'World Bank',
     methodology: 'Кумулятивний агрегований облік отримувачів послуг ментального здоров’я (World Bank Results Measurement)',
     sourceUrl: 'https://projects.worldbank.org/en/projects-operations/project-detail/P180245',
     pageLocator: 'Project Overview & Cumulative Mental Health Beneficiaries (ISR)',
@@ -120,6 +132,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: 'пацієнтів',
     period: '2025 рік (річний підсумок)',
     origin: 'МОЗ України — «Розбудова системи підтримки психічного здоров’я в Україні: підсумки 2025 року»',
+    sourceCategory: 'МОЗ / НСЗУ',
     methodology: 'Облік електронних медичних записів в ЕСОЗ у понад 2 000 закладів ПМД за пакетом НСЗУ (навчання ВООЗ mhGAP)',
     sourceUrl: 'https://moz.gov.ua/uk/news/rozbudova-sistemi-pidtrimki-psihichnogo-zdorovja-v-ukrayini-pidsumki-2025-roku',
     pageLocator: 'Офіційний реліз МОЗ України за підсумками 2025 року (розділ первинної ланки ПМД)',
@@ -140,6 +153,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: 'осіб (загальна гуманітарна меддопомога)',
     period: 'Січень – липень 2024 року',
     origin: 'WHO / Health Cluster Ukraine — Ukraine: Health Cluster Bulletin #7 (July 2024) & Response Snapshot',
+    sourceCategory: 'WHO / Health Cluster',
     methodology: 'Щомісячна агрегація звітів партнерів кластера через платформу 4W / ActivityInfo (включає ПМД, травму, ліки та MHPSS)',
     sourceUrl: 'https://reliefweb.int/report/ukraine/ukraine-health-cluster-bulletin-7-july-2024',
     pageLocator: 'Key Figures / Humanitarian Response Reach Snapshot (стор. 1–2)',
@@ -160,6 +174,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: 'осіб (річний таргет HNRP)',
     period: '2024 рік (річний план)',
     origin: 'WHO / Health Cluster Ukraine — WHO 2024 Emergency Appeal: Ukraine (January 2024)',
+    sourceCategory: 'WHO / Health Cluster',
     methodology: 'Оцінка гуманітарних потреб та цільової аудиторії (UN OCHA HNRP / WHO People Targeted)',
     sourceUrl: 'https://reliefweb.int/report/ukraine/who-2024-emergency-appeal-ukraine-january-2024',
     pageLocator: 'Key Appeal Figures / Target Population (стор. 1–3)',
@@ -180,6 +195,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: '% учасників групи PM+',
     period: 'Базовий замір до старту (Baseline)',
     origin: 'Hamdani SU et al., The British Journal of Psychiatry, 2020; 217(5):623–629',
+    sourceCategory: 'Академічні РКД',
     methodology: 'Клінічний скринінг за шкалою HADS (Hospital Anxiety and Depression Scale) на старті РКД (n=346, Пешавар)',
     sourceUrl: 'https://pubmed.ncbi.nlm.nih.gov/32720628/',
     pageLocator: 'Results & Clinical Outcomes, стор. 625–627 (7 стор. усього)',
@@ -200,6 +216,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: '% учасників групи PM+',
     period: '3 місяці після старту (Follow-up)',
     origin: 'Hamdani SU et al., The British Journal of Psychiatry, 2020; 217(5):623–629',
+    sourceCategory: 'Академічні РКД',
     methodology: 'Рандомізоване контрольоване дослідження (5 сесій по 90 хв від навчених не-лікарів; повторний замір HADS через 3 міс.)',
     sourceUrl: 'https://doi.org/10.1192/bjp.2020.138',
     pageLocator: 'Results & Table 2, стор. 625–627 (7 стор. усього)',
@@ -220,6 +237,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: '% учасників контрольної групи EUC',
     period: '3 місяці після старту (Follow-up)',
     origin: 'Hamdani SU et al., The British Journal of Psychiatry, 2020; 217(5):623–629',
+    sourceCategory: 'Академічні РКД',
     methodology: 'Контрольна група Enhanced Usual Care (EUC — стандартне спостереження первинної ланки); оцінка HADS',
     sourceUrl: 'https://doi.org/10.1192/bjp.2020.138',
     pageLocator: 'Results, стор. 625–627 (7 стор. усього)',
@@ -240,6 +258,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: 'балів WHODAS 2.0',
     period: '3-місячний фолоу-ап',
     origin: 'Rahman A et al., JAMA, 2016; 316(24):2609–2617',
+    sourceCategory: 'Академічні РКД',
     methodology: 'Лінійна змішана модель РКД (n=346) за опитувальником ВООЗ WHODAS 2.0 (функціонування та працездатність)',
     sourceUrl: 'https://pubmed.ncbi.nlm.nih.gov/28028573/',
     pageLocator: 'Table 2, стор. 2613–2615 (9 стор. усього)',
@@ -260,6 +279,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: 'балів PCL-5',
     period: '3-місячний фолоу-ап',
     origin: 'Rahman A et al., JAMA, 2016; 316(24):2609–2617',
+    sourceCategory: 'Академічні РКД',
     methodology: 'Клінічна оцінка травматичних симптомів за шкалою PCL-5; скоригована різниця середніх у РКД',
     sourceUrl: 'https://doi.org/10.1001/jama.2016.17165',
     pageLocator: 'Table 2, стор. 2613–2615 (9 стор. усього)',
@@ -271,41 +291,43 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
   },
   {
     code: 'R-011',
-    name: 'Вартість 5 сесій PM+ з місцевим тренером-супервізором',
-    plainLanguageTitle: 'Ціна курсу 5 зустрічей із місцевим (українським) наставником',
+    name: 'Вартість 5 сесій PM+ з місцевим супервізором (бенчмарк Пакистану, DATA-9)',
+    plainLanguageTitle: 'Бенчмарк Пакистану: $35,04 за курс із місцевим наставником (не тариф України)',
     plainLanguageSummary:
-      'Повний курс із 5 сесій коштує лише $35,04 на людину, коли підготовлених консультантів у громаді навчає та перевіряє місцевий супервізор без міжнародних перельотів.',
+      'У постконфліктному Пешаварі (Пакистан) 5 сесій коштували PKR 3 645 ($35,04) при місцевому супервізорі. В Україні окремого публічного розрахунку вартості PM+ немає — використовується за DATA-9 як орієнтир співвідношення витрат (у 4,66× дешевше за іноземного експерта).',
     value: 35.04,
     displayValue: '$35,04',
-    unit: 'USD / учасник за 5 сесій',
-    period: 'Період економічної оцінки РКД (опубл. 2020)',
+    unit: 'USD / учасник за 5 сесій (бенчмарк Пакистану)',
+    period: 'Пешавар, Пакистан (2015–2016 ціни РКД, опубл. 2020)',
     origin: 'Hamdani SU et al., The British Journal of Psychiatry, 2020; 217(5):623–629',
-    methodology: 'Мікрокостинг «знизу-вгору» (bottom-up health system costing): оплата консультантів + навчання і щотижнева супервізія місцевим експертом (ICER = $6 за 1 бал HADS)',
+    sourceCategory: 'Академічні РКД',
+    methodology: 'Мікрокостинг «знизу-вгору» у Пакистані (PKR): оплата консультантів + навчання і щотижнева супервія місцевим фахівцем (ICER = PKR 588 / $6 за 1 бал HADS). Перенос на Україну — орієнтир за DATA-9.',
     sourceUrl: 'https://pubmed.ncbi.nlm.nih.gov/32720628/',
     pageLocator: 'Cost Analysis & Results Tables, стор. 625–627 (7 стор. усього)',
-    formula: 'PRIMARY INPUT: PKR 3 645 → US$35,04; Бюджет когорти C = N × $35,04; ICER = PKR 588 ($6)',
-    connectedness: 'Вхідна ціна локалізованого сценарію в симуляторі бюджету',
-    status: 'verified',
+    formula: 'PRIMARY INPUT (Пакистан): PKR 3 645 / ~104,02 PKR/USD = $35,04; Бюджет = N × $35,04 (умовний перенос за DATA-9)',
+    connectedness: 'Вхідна ціна локалізованого сценарію в симуляторі; потребує заміни на український тариф НСЗУ',
+    status: 'assumption',
     group: 'WORLD PANEL',
     unverifiedWeightPct: 0,
   },
   {
     code: 'R-012',
-    name: 'Вартість 5 сесій PM+ із міжнародним тренером-супервізором',
-    plainLanguageTitle: 'Ціна того ж курсу із запрошеним іноземним експертом',
+    name: 'Вартість 5 сесій PM+ з міжнародним супервізором (бенчмарк Пакистану, DATA-9)',
+    plainLanguageTitle: 'Бенчмарк Пакистану: $163,14 із запрошеним іноземним експертом (4,66× дорожче)',
     plainLanguageSummary:
-      'Якщо супервізором виступає запрошений іноземний фахівець (перельоти, проживання, міжнародний гонорар), курс дорожчає у 4,66 раза — до $163,14 на людину.',
+      'У тому ж дослідженні в Пакистані залучення іноземного супервізора (перельоти, проживання, валютний гонорар) підняло ціну до PKR 16 967 ($163,14). В Україні власної оцінки цієї різниці поки немає — наведено як орієнтир DATA-9.',
     value: 163.14,
     displayValue: '$163,14',
-    unit: 'USD / учасник за 5 сесій',
-    period: 'Період економічної оцінки РКД (опубл. 2020)',
+    unit: 'USD / учасник за 5 сесій (бенчмарк Пакистану)',
+    period: 'Пешавар, Пакистан (2015–2016 ціни РКД, опубл. 2020)',
     origin: 'Hamdani SU et al., The British Journal of Psychiatry, 2020; 217(5):623–629',
-    methodology: 'Мікрокостинг «знизу-вгору» із врахуванням міжнародних ставок і логістики закордонного тренера-супервізора (ICER = $28 за 1 бал HADS)',
+    sourceCategory: 'Академічні РКД',
+    methodology: 'Мікрокостинг «знизу-вгору» із міжнародними ставками й логістикою закордонного тренера-супервізора (ICER = PKR 2 957 / $28 за 1 бал HADS).',
     sourceUrl: 'https://doi.org/10.1192/bjp.2020.138',
     pageLocator: 'Cost Analysis & Results Tables, стор. 625–627 (7 стор. усього)',
-    formula: 'PRIMARY INPUT: PKR 16 967 → US$163,14; Різниця = $163,14 / $35,04 = 4,66× дорожче',
-    connectedness: 'Альтернативна ціна в симуляторі для обґрунтування локалізації кадрів',
-    status: 'verified',
+    formula: 'PRIMARY INPUT (Пакистан): PKR 16 967 / ~104,00 PKR/USD = $163,14; Коефіцієнт здорожчання = $163,14 / $35,04 = 4,66×',
+    connectedness: 'Альтернативна ціна в симуляторі для ілюстрації втрат від нелокалізованої супервізії',
+    status: 'assumption',
     group: 'WORLD PANEL',
     unverifiedWeightPct: 0,
   },
@@ -320,6 +342,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: 'USD повернення на $1 інвестицій',
     period: 'Горизонт 2016–2030 рр.',
     origin: 'Chisholm D et al., The Lancet Psychiatry, 2016; 3(5):415–424',
+    sourceCategory: 'Академічні РКД',
     methodology: 'Макроекономічне моделювання ВООЗ (OneHealth Tool, 36 країн): сума прямого економічного повернення (2,3–3,0:1) та доданих років здорового життя (3,3–5,7:1)',
     sourceUrl: 'https://pubmed.ncbi.nlm.nih.gov/27083119/',
     pageLocator: 'Summary & Results, стор. 415–421 (10 стор. усього)',
@@ -340,7 +363,8 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: '% населення у зоні конфлікту',
     period: 'Мета-аналіз (129 досліджень, 39 країн, опубл. 2019)',
     origin: 'Charlson F et al., The Lancet, 2019; 394(10194):240–248',
-    methodology: 'Систематичний огляд та байєсівський мета-аналіз ВООЗ зі стандартизацією за віком та супутніми діагнозами',
+    sourceCategory: 'Академічні РКД',
+    methodology: 'Систематичний огляд і байєсівський мета-аналіз ВООЗ зі стандартизацією за віком та супутніми діагнозами',
     sourceUrl: 'https://doi.org/10.1016/S0140-6736(19)30934-1',
     pageLocator: 'Summary & Table 2, стор. 240–245 (9 стор. усього)',
     formula: '13,0% (легкі) + 4,0% (помірні) + 5,1% (тяжкі) = 22,1% (95% UI: 18,8–25,7%)',
@@ -351,19 +375,20 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
   },
   {
     code: 'R-015',
-    name: 'Номінальний ВВП на душу населення України (2025)',
-    plainLanguageTitle: 'Економічний контекст: ВВП України на одну людину',
+    name: 'Номінальний ВВП на душу населення України (2023–2025)',
+    plainLanguageTitle: 'Економічний контекст: ВВП України на одну людину (номінальний, з ефектом міграції)',
     plainLanguageSummary:
-      'Номінальний ВВП України на душу населення зріс із $5 139,60 у 2023 році до $5 865,88 у 2025 році — це орієнтир вартості втраченого робочого часу.',
+      'Формально номінальний ВВП на душу зріс із $5 139,60 (2023) до $5 865,88 (2025), але ключова причина — інфляція та різке зменшення наявного населення у знаменнику через війну, а не реальний бум.',
     value: 5865.88,
     displayValue: '$5 865,88',
     unit: 'поточні USD / особа на рік',
     period: '2023 ($5 139,60), 2024 ($5 391,62), 2025 ($5 865,88)',
     origin: 'World Bank — World Development Indicators (серія NY.GDP.PCAP.CD)',
-    methodology: 'Статистика національних рахунків Світового банку / ОЕСР (номінальний ВВП у поточних USD, поділений на населення)',
+    sourceCategory: 'World Bank',
+    methodology: 'Статистика національних рахунків Світового банку (номінальний ВВП у поточних USD поділено на середньорічну оцінку наявного населення). Застереження: скорочення населення штучно піднімає показник на особу.',
     sourceUrl: 'https://data.worldbank.org/indicator/NY.GDP.PCAP.CD?locations=UA',
     pageLocator: 'World Bank DataBank · NY.GDP.PCAP.CD · Ukraine (2023–2025)',
-    formula: 'PRIMARY INPUT: Номінальний ВВП (USD) / Середньорічне населення',
+    formula: '2023→2024: ($5 391,62−$5 139,60)/$5 139,60 = +4,90%; 2024→2025: ($5 865,88−$5 391,62)/$5 391,62 = +8,79% (номінал / зменшене населення)',
     connectedness: 'Макроекономічна база в симуляторі бюджету та DLI трекері',
     status: 'verified',
     group: 'DONORS',
@@ -380,6 +405,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: '% опитаних працівників',
     period: 'Січень 2025 року (вибірка n > 30 000, 30 країн)',
     origin: 'WEF & McKinsey Health Institute — Thriving Workplaces: How Employers Can Improve Productivity and Change Lives (Jan 2025)',
+    sourceCategory: 'McKinsey Health Institute',
     methodology: 'Стандартизоване глобальне опитування працівників за 4 вимірами здоров’я (фізичне, психічне, соціальне, духовне)',
     sourceUrl: 'https://www.mckinsey.com/mhi/our-insights/thriving-workplaces-how-employers-can-improve-productivity-and-change-lives',
     pageLocator: 'Executive Summary & Workforce Survey Findings, стор. 4–8 (43 стор. усього)',
@@ -400,6 +426,7 @@ export const VERIFIED_REGISTRY: RegistryPassport[] = [
     unit: 'клінічних сесій (60 хв + 4×40 хв)',
     period: 'Контрольні заміри на 6, 12, 24 і 36 тижнях',
     origin: 'Sloan DM et al., JAMA Psychiatry, 2018; 75(3):233–239',
+    sourceCategory: 'Академічні РКД',
     methodology: 'Рандомізоване дослідження негіршості (n=126, первинний ПТСР); клінічне інтерв’ю CAPS-5 проти 12 сесій CPT',
     sourceUrl: 'https://doi.org/10.1001/jamapsychiatry.2017.4249',
     pageLocator: 'Abstract & Results, стор. 233–237 (7 стор. усього)',
@@ -457,6 +484,7 @@ export const REGISTRY_GATES: RegistryGate[] = [
 export const PRIMARY_SOURCES: PrimarySourceItem[] = [
   {
     id: 'SRC-01',
+    sourceCategory: 'Академічні РКД',
     citation:
       'Rahman A, Hamdani SU, Awan NR, et al. Effect of a Multicomponent Behavioral Intervention in Adults Impaired by Psychological Distress in a Conflict-Affected Area of Pakistan. JAMA. 2016;316(24):2609–2617.',
     methodology: 'РКД (n=346), лінійна змішана модель за шкалами HADS, WHODAS 2.0, PCL-5',
@@ -468,17 +496,19 @@ export const PRIMARY_SOURCES: PrimarySourceItem[] = [
   },
   {
     id: 'SRC-02',
+    sourceCategory: 'Академічні РКД',
     citation:
       'Hamdani SU, Zill-e-Huma, Rahman A, et al. Cost-effectiveness of WHO Problem Management Plus for adults with mood and anxiety disorders in a post-conflict area of Pakistan. Br J Psychiatry. 2020;217(5):623–629.',
-    methodology: 'Економічний аналіз РКД (bottom-up мікрокостинг + HADS ICER)',
+    methodology: 'Економічний аналіз РКД у Пакистані (bottom-up мікрокостинг у PKR + HADS ICER)',
     sourceUrl: 'https://pubmed.ncbi.nlm.nih.gov/32720628/',
     documentLength: '7 сторінок',
     locator: 'Results & Cost Tables (стор. 625–627)',
     registryCodes: ['R-006', 'R-007', 'R-008', 'R-011', 'R-012'],
-    notes: 'Депресія 94,2%→26,9% (PM+) vs 58,9% (EUC); $35,04 (місцевий супервізор) / $163,14 (міжнародний).',
+    notes: 'Бенчмарк Пакистану (DATA-9): депресія 94,2%→26,9% (PM+) vs 58,9% (EUC); $35,04 / $163,14.',
   },
   {
     id: 'SRC-03',
+    sourceCategory: 'Академічні РКД',
     citation:
       'Sloan DM, Marx BP, Lee DJ, Resick PA. A Brief Exposure-Based Treatment vs Cognitive Processing Therapy for Posttraumatic Stress Disorder: A Randomized Noninferiority Clinical Trial. JAMA Psychiatry. 2018;75(3):233–239.',
     methodology: 'РКД негіршості (n=126), клінічне інтерв’ю CAPS-5 (5 сесій WET vs 12 сесій CPT)',
@@ -490,6 +520,7 @@ export const PRIMARY_SOURCES: PrimarySourceItem[] = [
   },
   {
     id: 'SRC-04',
+    sourceCategory: 'Академічні РКД',
     citation:
       'Charlson F, van Ommeren M, Flaxman A, et al. New WHO prevalence estimates of mental disorders in conflict settings. The Lancet. 2019;394(10194):240–248.',
     methodology: 'Систематичний огляд і байєсівський мета-аналіз 129 досліджень у 39 країнах',
@@ -501,6 +532,7 @@ export const PRIMARY_SOURCES: PrimarySourceItem[] = [
   },
   {
     id: 'SRC-05',
+    sourceCategory: 'Академічні РКД',
     citation:
       'Chisholm D, Sweeny K, Sheehan P, et al. Scaling-up treatment of depression and anxiety: a global return on investment analysis. The Lancet Psychiatry. 2016;3(5):415–424.',
     methodology: 'Модель ВООЗ OneHealth Tool (36 країн, 2016–2030, продуктивність + здорові роки життя)',
@@ -512,25 +544,51 @@ export const PRIMARY_SOURCES: PrimarySourceItem[] = [
   },
   {
     id: 'SRC-06',
+    sourceCategory: 'World Bank',
     citation:
-      'World Bank. Ukraine Health Enhancement and Lifesaving (HEAL Ukraine) Project (P180245), Report No. PAD5232 & Implementation Status and Results Reports (ISR); МОЗ України (2025).',
-    methodology: 'IPF Results Framework / ISR (World Bank) та облік ЕМЗ ЕСОЗ за пакетом ПМГ mhGAP (МОЗ/НСЗУ)',
+      'World Bank. Ukraine Health Enhancement and Lifesaving (HEAL Ukraine) Project (P180245), PAD5232 & ISR; World Bank WDI (NY.GDP.PCAP.CD).',
+    methodology: 'IPF Results Framework / ISR (World Bank) та статистика національних рахунків WDI',
     sourceUrl: 'https://documents.worldbank.org/curated/en/099155012092231772',
     documentLength: '>5 сторінок (PAD/ISR)',
-    locator: 'Results Framework (PAD5232) + ISR Component 1 + реліз МОЗ 2025',
-    registryCodes: ['R-001', 'R-002', 'R-003', 'R-004'],
-    notes: '500k таргет → 540k (2024) → 655k+ (кумулятивно HEAL); >260k пацієнтів ПМД ЕСОЗ у 2025 (17% діти).',
+    locator: 'Results Framework (PAD5232) + ISR Component 1 + WDI NY.GDP.PCAP.CD',
+    registryCodes: ['R-001', 'R-002', 'R-003', 'R-015'],
+    notes: '500k таргет → 540k (2024) → 655k+ (кумулятивно HEAL); ВВП/душу 2025 $5 865,88 (ефект меншого населення).',
   },
   {
     id: 'SRC-07',
+    sourceCategory: 'МОЗ / НСЗУ',
     citation:
-      'WHO / Health Cluster Ukraine. Ukraine: Health Cluster Bulletin #7 (July 2024) & WHO 2024 Emergency Appeal; WEF & McKinsey Health Institute. Thriving Workplaces (Jan 2025); World Bank WDI (NY.GDP.PCAP.CD).',
-    methodology: 'Кластерна агрегація 4W / ActivityInfo; опитування n>30 000 працівників; національні рахунки ВВП',
+      'МОЗ України / НСЗУ. Розбудова системи підтримки психічного здоров’я в Україні: підсумки 2025 року (ЕСОЗ ПМД mhGAP).',
+    methodology: 'Адміністративний облік електронних медичних записів в ЕСОЗ у >2 000 закладів ПМД',
+    sourceUrl: 'https://moz.gov.ua/uk/news/rozbudova-sistemi-pidtrimki-psihichnogo-zdorovja-v-ukrayini-pidsumki-2025-roku',
+    documentLength: 'Офіційний реліз МОЗ 2025',
+    locator: 'Розділ первинної ланки (ПМД ЕСОЗ)',
+    registryCodes: ['R-004'],
+    notes: '>260 000 пацієнтів у сімейних лікарів за 2025 рік (17% діти); без клінічної оцінки до/після.',
+  },
+  {
+    id: 'SRC-08',
+    sourceCategory: 'WHO / Health Cluster',
+    citation:
+      'WHO / Health Cluster Ukraine. Health Cluster Bulletin #7 (July 2024) & WHO 2024 Emergency Appeal: Ukraine.',
+    methodology: 'Кластерна агрегація 4W / ActivityInfo партнерів (ПМД, травма, ліки, MHPSS)',
     sourceUrl: 'https://reliefweb.int/report/ukraine/ukraine-health-cluster-bulletin-7-july-2024',
     documentLength: '>5 сторінок',
-    locator: 'Bulletin #7 (стор. 1–2); Appeal (стор. 1–3); Thriving Workplaces (стор. 4–8); WDI NY.GDP.PCAP.CD',
-    registryCodes: ['R-005', 'R-015', 'R-016', 'R-017'],
-    notes: '1,4M / 3,8M (36,84%) загальне мед-охоплення; 57% добре цілісне здоров’я; ВВП/душу 2025 $5 865,88.',
+    locator: 'Bulletin #7 (стор. 1–2); Appeal (стор. 1–3)',
+    registryCodes: ['R-005', 'R-017'],
+    notes: '1,4M / 3,8M (36,84%) загальне гуманітарне мед-охоплення за січень–липень 2024.',
+  },
+  {
+    id: 'SRC-09',
+    sourceCategory: 'McKinsey Health Institute',
+    citation:
+      'WEF & McKinsey Health Institute. Thriving Workplaces: How Employers Can Improve Productivity and Change Lives (Jan 2025).',
+    methodology: 'Стандартизоване глобальне опитування працівників (n > 30 000 у 30 країнах) + індекс презентеїзму',
+    sourceUrl: 'https://www.mckinsey.com/mhi/our-insights/thriving-workplaces-how-employers-can-improve-productivity-and-change-lives',
+    documentLength: '43 сторінки',
+    locator: 'Executive Summary & Findings (стор. 4–8)',
+    registryCodes: ['R-016'],
+    notes: '57% добре цілісне здоров’я у світі; в Україні аналогічного державного обліку презентеїзму немає.',
   },
 ];
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { HeartHandshake, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 type TabKey = 'landscape' | 'digital_bus' | 'simulation' | 'dli_tracker' | 'audit_docs';
 
@@ -17,17 +17,14 @@ export default function AmberFooterE4({
       <footer className="mt-14 bg-[#F5A300] text-[#07161E] border-t border-[#C8901A]">
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-10">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-[#07161E]/15">
-            {/* Brand & Tagline */}
+            {/* Brand & Tagline — Architectural Typographic Lockup (No placeholder heart icon) */}
             <div className="md:col-span-5 space-y-3">
-              <div className="inline-flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-lg bg-[#07161E] text-[#F5A300] flex items-center justify-center">
-                  <HeartHandshake size={19} aria-hidden="true" />
-                </span>
-                <div>
-                  <div className="text-base font-bold tracking-tight leading-none">FEEL</div>
-                  <div className="text-xs font-semibold tracking-[0.28em] text-[#07161E]/80 mt-0.5">
-                    Again
-                  </div>
+              <div className="inline-flex flex-col leading-none border-l-4 border-[#07161E] pl-3">
+                <div className="text-2xl font-extrabold tracking-tight text-[#07161E]">
+                  FEEL
+                </div>
+                <div className="text-xs font-semibold tracking-[0.42em] uppercase text-[#07161E]/85 mt-1">
+                  Again
                 </div>
               </div>
               <p className="text-xs sm:text-sm font-medium text-[#07161E]/90 max-w-sm leading-relaxed">

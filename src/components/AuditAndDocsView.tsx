@@ -29,6 +29,7 @@ import {
   VERIFIED_REGISTRY,
   computeRegistryAuditStats,
   type RegistryGroup,
+  type SourceInstitution,
 } from '../data/verifiedRegistry';
 import {
   getAccessToken,
@@ -45,7 +46,7 @@ import {
   uploadCsvToDrive,
   type WorkspaceFileResult,
 } from '../lib/workspaceApi';
-import { cn } from '../lib/utils';
+import { cn, toSafeExternalUrl } from '../lib/utils';
 import { GroupCard, GROUP_META, InlineBloombergMetric } from './SignalMetric';
 
 interface AuditExportRow {
@@ -138,6 +139,7 @@ export default function AuditAndDocsView({
   // Registry filters
   const [searchQuery, setSearchQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState<'ALL' | RegistryGroup>('ALL');
+  const [sourceFilter, setSourceFilter] = useState<'ALL' | SourceInstitution>('ALL');
 
   // Workspace & Auth UI state
   const [authBusy, setAuthBusy] = useState(false);
@@ -174,16 +176,24 @@ export default function AuditAndDocsView({
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return VERIFIED_REGISTRY.filter((row) => {
+      if (sourceFilter !== 'ALL' && row.sourceCategory !== sourceFilter) return false;
       if (groupFilter !== 'ALL' && row.group !== groupFilter) return false;
       if (!q) return true;
       return (
         row.code.toLowerCase().includes(q) ||
         row.name.toLowerCase().includes(q) ||
+        row.plainLanguageTitle.toLowerCase().includes(q) ||
         row.origin.toLowerCase().includes(q) ||
+        row.methodology.toLowerCase().includes(q) ||
         row.unit.toLowerCase().includes(q)
       );
     });
-  }, [searchQuery, groupFilter]);
+  }, [searchQuery, groupFilter, sourceFilter]);
+
+  const filteredSources = useMemo(() => {
+    if (sourceFilter === 'ALL') return PRIMARY_SOURCES;
+    return PRIMARY_SOURCES.filter((s) => s.sourceCategory === sourceFilter);
+  }, [sourceFilter]);
 
   const loadAuditHistory = useCallback(async () => {
     if (!currentUser) {
@@ -810,9 +820,9 @@ export default function AuditAndDocsView({
             )}
             <span>{statusMessage.text}</span>
           </div>
-          {statusMessage.url && (
+          {toSafeExternalUrl(statusMessage.url) && (
             <a
-              href={statusMessage.url}
+              href={toSafeExternalUrl(statusMessage.url)!}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-semibold underline hover:opacity-80"
@@ -828,22 +838,27 @@ export default function AuditAndDocsView({
       {recentFiles.length > 0 && (
         <GroupCard group="ANALYTICAL" title="Останні файли аудиту в Google Drive">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {recentFiles.map((f) => (
-              <a
-                key={f.id}
-                href={f.webViewLink || `https://drive.google.com/file/d/${f.id}/view`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-lg border border-[#2E6B5C]/30 dark:border-[#5C8C72]/40 bg-[#F2EADB]/70 dark:bg-[#07161E]/80 p-3 hover:border-[#0E4D63] dark:hover:border-[#D8C57E] transition-colors flex flex-col justify-between gap-2"
-              >
-                <span className="text-xs font-semibold text-[#07161E] dark:text-[#F2EADB] line-clamp-2">
-                  {f.name}
-                </span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-[#0E4D63] dark:text-[#A7C4A0]">
-                  Відкрити <ExternalLink size={11} aria-hidden="true" />
-                </span>
-              </a>
-            ))}
+            {recentFiles.map((f) => {
+              const safeDriveUrl =
+                toSafeExternalUrl(f.webViewLink) ??
+                `https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view`;
+              return (
+                <a
+                  key={f.id}
+                  href={safeDriveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg border border-[#2E6B5C]/30 dark:border-[#5C8C72]/40 bg-[#F2EADB]/70 dark:bg-[#07161E]/80 p-3 hover:border-[#0E4D63] dark:hover:border-[#D8C57E] transition-colors flex flex-col justify-between gap-2"
+                >
+                  <span className="text-xs font-semibold text-[#07161E] dark:text-[#F2EADB] line-clamp-2">
+                    {f.name}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[#0E4D63] dark:text-[#A7C4A0]">
+                    Відкрити <ExternalLink size={11} aria-hidden="true" />
+                  </span>
+                </a>
+              );
+            })}
           </div>
         </GroupCard>
       )}
@@ -877,6 +892,20 @@ export default function AuditAndDocsView({
             </div>
 
             <select
+              aria-label="Фільтр першоджерела"
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value as 'ALL' | SourceInstitution)}
+              className="px-3 py-1.5 text-xs rounded-lg border border-[#0E4D63]/35 dark:border-[#1C6E86]/50 bg-white dark:bg-[#07161E] text-[#07161E] dark:text-[#F2EADB] font-semibold"
+            >
+              <option value="ALL">Усі першоджерела ({VERIFIED_REGISTRY.length})</option>
+              <option value="World Bank">World Bank</option>
+              <option value="МОЗ / НСЗУ">МОЗ / НСЗУ</option>
+              <option value="McKinsey Health Institute">McKinsey (MHI)</option>
+              <option value="WHO / Health Cluster">WHO / Health Cluster</option>
+              <option value="Академічні РКД">Академічні РКД</option>
+            </select>
+
+            <select
               aria-label="Фільтр групи реєстру"
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value as 'ALL' | RegistryGroup)}
@@ -889,6 +918,86 @@ export default function AuditAndDocsView({
               <option value="WORLD PANEL">WORLD PANEL</option>
               <option value="ANALYTICAL">ANALYTICAL</option>
             </select>
+          </div>
+        </div>
+
+        {/* Fast Source Filter Bar & Methodology Comparison */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'ALL', label: `Усі (${VERIFIED_REGISTRY.length})` },
+                { id: 'World Bank', label: 'World Bank' },
+                { id: 'МОЗ / НСЗУ', label: 'НСЗУ / МОЗ' },
+                { id: 'McKinsey Health Institute', label: 'MHI (McKinsey)' },
+                { id: 'WHO / Health Cluster', label: 'WHO Cluster' },
+                { id: 'Академічні РКД', label: 'РКД (PM+ / WET / ROI)' },
+              ] as const
+            ).map((btn) => (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => setSourceFilter(btn.id)}
+                className={cn(
+                  'px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0',
+                  sourceFilter === btn.id
+                    ? 'bg-[#0E4D63] text-white border-[#0E4D63] dark:bg-[#E8DCA8] dark:text-[#07161E] dark:border-[#E8DCA8]'
+                    : 'bg-[#F2EADB]/70 dark:bg-[#0B2422] text-[#3A2F1D] dark:text-[#D9C9A8] border-[#0E4D63]/20 dark:border-[#2C6E64]/45 hover:border-[#C8901A]'
+                )}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => setSourceFilter('World Bank')}
+              className={cn(
+                'text-left rounded-lg border p-3 transition-colors',
+                sourceFilter === 'World Bank'
+                  ? 'border-[#1C6E86] bg-[#E8F4F8] dark:bg-[#092836]'
+                  : 'border-[#0E4D63]/20 dark:border-[#1C6E86]/35 bg-[#F2EADB]/55 dark:bg-[#07161E]/70 hover:border-[#1C6E86]'
+              )}
+            >
+              <div className="font-bold text-[#0B3A4D] dark:text-[#42A4C2]">World Bank · Методологія</div>
+              <div className="text-[11px] text-[#3A2F1D] dark:text-[#D9C9A8] mt-1 leading-snug">
+                Результативні індикатори IPF/PBC (HEAL) + національні рахунки (WDI). Міряє гроші, верифіковані етапи та макро-контекст.
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSourceFilter('МОЗ / НСЗУ')}
+              className={cn(
+                'text-left rounded-lg border p-3 transition-colors',
+                sourceFilter === 'МОЗ / НСЗУ'
+                  ? 'border-[#2C6E64] bg-[#E9F5F0] dark:bg-[#0B2422]'
+                  : 'border-[#1C5A52]/20 dark:border-[#2C6E64]/35 bg-[#F2EADB]/55 dark:bg-[#07161E]/70 hover:border-[#2C6E64]'
+              )}
+            >
+              <div className="font-bold text-[#123C3A] dark:text-[#4CA496]">МОЗ / НСЗУ · Методологія</div>
+              <div className="text-[11px] text-[#3A2F1D] dark:text-[#D9C9A8] mt-1 leading-snug">
+                Адміністративний облік ЕМЗ у ЕСОЗ за пакетом ПМД mhGAP. Бачить кількість візитів, але без оцінки покращення стану пацієнта.
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSourceFilter('McKinsey Health Institute')}
+              className={cn(
+                'text-left rounded-lg border p-3 transition-colors',
+                sourceFilter === 'McKinsey Health Institute'
+                  ? 'border-[#5C8C72] bg-[#EDF5F0] dark:bg-[#0F2420]'
+                  : 'border-[#2E6B5C]/20 dark:border-[#5C8C72]/35 bg-[#F2EADB]/55 dark:bg-[#07161E]/70 hover:border-[#5C8C72]'
+              )}
+            >
+              <div className="font-bold text-[#1C4A42] dark:text-[#A7C4A0]">McKinsey (MHI) · Методологія</div>
+              <div className="text-[11px] text-[#3A2F1D] dark:text-[#D9C9A8] mt-1 leading-snug">
+                Опитування благополуччя працівників у 4 вимірах + втрати презентеїзму та Brain Capital (поза межами медичних реєстрів).
+              </div>
+            </button>
           </div>
         </div>
 
@@ -943,14 +1052,16 @@ export default function AuditAndDocsView({
                     <div className="text-[11px] text-[#4E4639] dark:text-[#C9B591] mt-0.5">
                       Локатор: {row.pageLocator}
                     </div>
-                    <a
-                      href={row.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B3A4D] dark:text-[#42A4C2] underline mt-1"
-                    >
-                      Відкрити першоджерело <ExternalLink size={10} aria-hidden="true" />
-                    </a>
+                    {toSafeExternalUrl(row.sourceUrl) && (
+                      <a
+                        href={toSafeExternalUrl(row.sourceUrl)!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B3A4D] dark:text-[#42A4C2] underline mt-1"
+                      >
+                        Відкрити першоджерело <ExternalLink size={10} aria-hidden="true" />
+                      </a>
+                    )}
                   </td>
                   <td className="py-3 px-3 text-[#3A2F1D] dark:text-[#D9C9A8] leading-relaxed">
                     {row.methodology}
@@ -995,10 +1106,10 @@ export default function AuditAndDocsView({
 
           <div className="rounded-lg border border-[#0E4D63]/25 dark:border-[#1C6E86]/40 bg-[#F2EADB]/70 dark:bg-[#07161E]/80 p-4 space-y-2.5">
             <h3 className="text-xs font-bold text-[#07161E] dark:text-[#E8DCA8]">
-              Верифіковані першоджерела з прямими URL і сторінками (SRC-01 – SRC-07)
+              Верифіковані першоджерела ({filteredSources.length} з {PRIMARY_SOURCES.length})
             </h3>
             <ul className="space-y-2 text-xs">
-              {PRIMARY_SOURCES.map((s) => (
+              {filteredSources.map((s) => (
                 <li
                   key={s.id}
                   className="border-t first:border-t-0 border-[#0E4D63]/15 dark:border-[#1C6E86]/25 pt-2 first:pt-0"
@@ -1007,14 +1118,16 @@ export default function AuditAndDocsView({
                     <span className="font-semibold text-[#07161E] dark:text-[#F2EADB]">
                       {s.id} · {s.locator} ({s.documentLength})
                     </span>
-                    <a
-                      href={s.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B3A4D] dark:text-[#42A4C2] underline"
-                    >
-                      URL <ExternalLink size={10} aria-hidden="true" />
-                    </a>
+                    {toSafeExternalUrl(s.sourceUrl) && (
+                      <a
+                        href={toSafeExternalUrl(s.sourceUrl)!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B3A4D] dark:text-[#42A4C2] underline"
+                      >
+                        URL <ExternalLink size={10} aria-hidden="true" />
+                      </a>
+                    )}
                   </div>
                   <div className="text-[11px] text-[#4E4639] dark:text-[#D9C9A8] leading-relaxed">
                     {s.citation}
@@ -1142,9 +1255,9 @@ export default function AuditAndDocsView({
                         <div className="text-[#4E4639] dark:text-[#C9B591]">
                           {ex.exportType} · {ex.registryCodeCount} кодів · непідтв. {ex.unverifiedImpactPct}%
                         </div>
-                        {ex.externalUrl && (
+                        {toSafeExternalUrl(ex.externalUrl) && (
                           <a
-                            href={ex.externalUrl}
+                            href={toSafeExternalUrl(ex.externalUrl)!}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-[#0E4D63] dark:text-[#4CA496] underline mt-0.5"
@@ -1312,7 +1425,7 @@ curl -s "${originUrl}/api/audit/history" -H "Authorization: Bearer <FIREBASE_ID_
             <div className="flex flex-wrap gap-2">
               {[
                 { label: `Passports (R-001..0${VERIFIED_REGISTRY.length})`, path: '/api/v1/mock/registry/passports' },
-                { label: 'Sources (SRC-01..07)', path: '/api/v1/mock/sources' },
+                { label: `Sources (SRC-01..0${PRIMARY_SOURCES.length})`, path: '/api/v1/mock/sources' },
                 { label: 'ЕСОЗ Referrals (Mock)', path: '/api/v1/mock/ecoz/referrals' },
                 { label: 'WB / MHI Instruments', path: '/api/v1/mock/wb/instruments' },
                 { label: 'OpenAPI 3.1', path: '/api/v1/mock/openapi.json' },

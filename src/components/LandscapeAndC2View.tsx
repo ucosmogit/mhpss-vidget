@@ -124,9 +124,11 @@ const alertFeedItems = [
 export default function LandscapeAndC2View({
   isDark,
   onDrillDown,
+  onNavigateTab,
 }: {
   isDark: boolean;
   onDrillDown: (code: string) => void;
+  onNavigateTab?: (tab: 'digital_bus' | 'simulation' | 'dli_tracker' | 'audit_docs') => void;
 }) {
   const [chartTab, setChartTab] = useState<'scale' | 'clinical_trend' | 'severity_network'>('scale');
 
@@ -664,6 +666,24 @@ export default function LandscapeAndC2View({
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#E50914]" /> Червоний — Collision / Розрив
         </span>
+        {onNavigateTab && (
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigateTab('digital_bus')}
+              className="font-semibold text-[#0B3A4D] dark:text-[#FFCB4D] hover:underline"
+            >
+              Далі: Чому є сліпа зона (Digital Bus) →
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('simulation')}
+              className="font-semibold text-[#123C3A] dark:text-[#4CA496] hover:underline"
+            >
+              Порахувати вартість (Симуляція) →
+            </button>
+          </div>
+        )}
       </div>
     </motion.div>
   );

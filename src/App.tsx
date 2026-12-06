@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import {
   Activity,
+  ArrowRight,
   Calculator,
   Eye,
   FileCheck2,
   GitBranch,
-  HeartHandshake,
   Landmark,
   Moon,
   Sun,
@@ -59,13 +59,45 @@ export default function App() {
   const navItems: Array<{
     id: DashboardTab;
     label: string;
+    stepNum: string;
+    storyCue: string;
     icon: React.ComponentType<{ size?: number; className?: string }>;
   }> = [
-    { id: 'landscape', label: 'ЛАНДШАФТ', icon: Activity },
-    { id: 'digital_bus', label: 'DIGITAL BUS', icon: GitBranch },
-    { id: 'simulation', label: 'СИМУЛЯЦІЯ', icon: Calculator },
-    { id: 'dli_tracker', label: 'DLI ТРЕКЕР', icon: Landmark },
-    { id: 'audit_docs', label: 'АУДИТ ТА API', icon: FileCheck2 },
+    {
+      id: 'landscape',
+      label: 'ЛАНДШАФТ',
+      stepNum: '1',
+      storyCue: 'Потреба і охоплення',
+      icon: Activity,
+    },
+    {
+      id: 'digital_bus',
+      label: 'DIGITAL BUS',
+      stepNum: '2',
+      storyCue: 'Де розрив даних',
+      icon: GitBranch,
+    },
+    {
+      id: 'simulation',
+      label: 'СИМУЛЯЦІЯ',
+      stepNum: '3',
+      storyCue: 'Вартість і 4,66× економія',
+      icon: Calculator,
+    },
+    {
+      id: 'dli_tracker',
+      label: 'DLI ТРЕКЕР',
+      stepNum: '4',
+      storyCue: 'Бенчмарки WB / MHI',
+      icon: Landmark,
+    },
+    {
+      id: 'audit_docs',
+      label: 'АУДИТ ТА API',
+      stepNum: '5',
+      storyCue: 'Фільтр джерел і API',
+      icon: FileCheck2,
+    },
   ];
 
   const handleNavigateTab = (tab: DashboardTab) => {
@@ -81,25 +113,26 @@ export default function App() {
         isDark && 'dark'
       )}
     >
-      {/* Top Navigation Bar (Wireframe 4 + FEEL Again brand lockup + Theme & High Contrast) */}
+      {/* Top Navigation Bar */}
       <header className="border-b border-[#0E4D63]/20 dark:border-[#C9B36A]/30 bg-[#E9DEC9]/92 dark:bg-[#07161E]/95 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
-          {/* FEEL Again Typographic Emblem */}
+          {/* FEEL Again Architectural Wordmark (no fake placeholder icon) */}
           <button
             type="button"
             onClick={() => handleNavigateTab('landscape')}
-            className="flex items-center gap-2.5 text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A300] rounded-lg pr-1"
+            className="flex items-center gap-3 text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A300] rounded-lg pr-2 py-1"
           >
-            <span className="w-9 h-9 rounded-lg bg-[#0E4D63] border border-[#D8C57E]/65 flex items-center justify-center shrink-0">
-              <HeartHandshake className="text-[#F5A300]" size={18} aria-hidden="true" />
+            <span className="flex flex-col leading-none border-l-[3px] border-[#F5A300] pl-2.5 whitespace-nowrap">
+              <span className="text-base font-extrabold tracking-tight text-[#07161E] dark:text-[#F2EADB]">
+                FEEL
+              </span>
+              <span className="text-[10px] font-semibold tracking-[0.34em] uppercase text-[#4E4639] dark:text-[#FFCB4D] mt-0.5">
+                Again
+              </span>
             </span>
-            <span className="flex flex-col leading-none whitespace-nowrap">
-              <span className="text-sm font-bold tracking-tight text-[#07161E] dark:text-[#E8DCA8]">
-                FEEL <span className="font-semibold tracking-[0.18em] text-[11px] opacity-85">Again</span>
-              </span>
-              <span className="text-[11px] font-medium text-[#4E4639] dark:text-[#C9B591] mt-0.5">
-                MHPSS Стратегічний Дашборд
-              </span>
+            <span className="hidden sm:inline-block h-6 w-px bg-[#0E4D63]/20 dark:bg-[#C9B36A]/30" />
+            <span className="hidden sm:block text-xs font-semibold text-[#3A2F1D] dark:text-[#E8DCA8] whitespace-nowrap">
+              MHPSS Стратегічний Дашборд
             </span>
           </button>
 
@@ -196,47 +229,101 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 py-6 space-y-6">
-        {/* Compact Hero Context Strip (15-second orientation + verified badge) */}
-        <section className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#0E4D63]/20 dark:border-[#C9B36A]/25 pb-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#07161E] dark:text-[#F2EADB] tracking-tight">
-              Стратегічний моніторинг ментального здоров’я (MHPSS України)
-            </h1>
-            <p className="text-xs sm:text-sm text-[#4E4639] dark:text-[#D9C9A8] mt-1">
-              Зрозуміло за 15 секунд: кожна цифра має пряме першоджерело, методологію, URL, сторінку та формулу розрахунку.
-            </p>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 py-5 space-y-5">
+        {/* Compact Hero + Connected Decision Flow Strip (Links Landscape -> Bus -> Simulation -> DLI -> Audit) */}
+        <section className="space-y-3 border-b border-[#0E4D63]/20 dark:border-[#C9B36A]/25 pb-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold text-[#07161E] dark:text-[#F2EADB] tracking-tight">
+                Стратегічний моніторинг MHPSS України
+              </h1>
+              <p className="text-xs text-[#4E4639] dark:text-[#D9C9A8] mt-0.5">
+                Єдиний ланцюжок: масштаб потреби → розрив обліку → вартість курсу → індикатори фінансування → аудит джерел.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSelectedPassportCode('R-003')}
+              className="self-start md:self-auto px-3.5 py-2 rounded-lg border border-[#1C5A52]/35 dark:border-[#4CA496]/45 bg-[#FBF8F1]/90 dark:bg-[#092836]/85 text-xs font-semibold text-[#123C3A] dark:text-[#E8DCA8] hover:border-[#C8901A] transition-colors whitespace-nowrap shrink-0"
+            >
+              Атрибуція: {auditStats.fullyAttributedCount}/{auditStats.totalCount} · Припущень{' '}
+              {auditStats.maxUnverifiedImpactPct}% (ліміт ≤5%)
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSelectedPassportCode('R-003')}
-            className="self-start md:self-auto px-3.5 py-2 rounded-lg border border-[#1C5A52]/35 dark:border-[#4CA496]/45 bg-[#FBF8F1]/90 dark:bg-[#092836]/85 text-xs font-semibold text-[#123C3A] dark:text-[#E8DCA8] hover:border-[#C8901A] transition-colors whitespace-nowrap shrink-0"
-          >
-            Атрибуція: {auditStats.fullyAttributedCount}/{auditStats.totalCount} · Припущень{' '}
-            {auditStats.maxUnverifiedImpactPct}% (ліміт ≤5%)
-          </button>
+          {/* 5-Step Connected Flow Rail */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            {navItems.map((step, idx) => {
+              const active = activeTab === step.id;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => handleNavigateTab(step.id)}
+                  className={cn(
+                    'text-left rounded-lg border px-3 py-2 transition-all flex items-center justify-between gap-2',
+                    active
+                      ? 'bg-[#0E4D63] text-[#F2EADB] border-[#D8C57E]/70 shadow-xs'
+                      : 'bg-[#FBF8F1]/75 dark:bg-[#092836]/55 text-[#3A2F1D] dark:text-[#D9C9A8] border-[#0E4D63]/20 dark:border-[#1C6E86]/30 hover:border-[#C8901A]'
+                  )}
+                >
+                  <div className="min-w-0">
+                    <div
+                      className={cn(
+                        'text-[10px] font-bold tracking-wider uppercase truncate',
+                        active ? 'text-[#FFCB4D]' : 'text-[#0B3A4D] dark:text-[#42A4C2]'
+                      )}
+                    >
+                      Крок {step.stepNum} · {step.label}
+                    </div>
+                    <div className="text-[11px] truncate mt-0.5">{step.storyCue}</div>
+                  </div>
+                  {idx < navItems.length - 1 && (
+                    <ArrowRight
+                      size={12}
+                      className={cn('shrink-0 hidden sm:block', active ? 'text-[#FFCB4D]' : 'opacity-40')}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         <AnimatePresence mode="wait">
           {activeTab === 'landscape' && (
             <div key="landscape">
-              <LandscapeAndC2View isDark={isDark} onDrillDown={setSelectedPassportCode} />
+              <LandscapeAndC2View
+                isDark={isDark}
+                onDrillDown={setSelectedPassportCode}
+                onNavigateTab={handleNavigateTab}
+              />
             </div>
           )}
           {activeTab === 'digital_bus' && (
             <div key="digital_bus">
-              <DigitalBusTab onDrillDown={setSelectedPassportCode} />
+              <DigitalBusTab
+                onDrillDown={setSelectedPassportCode}
+                onNavigateTab={handleNavigateTab}
+              />
             </div>
           )}
           {activeTab === 'simulation' && (
             <div key="simulation">
-              <SimulationTab onDrillDown={setSelectedPassportCode} />
+              <SimulationTab
+                onDrillDown={setSelectedPassportCode}
+                onNavigateTab={handleNavigateTab}
+              />
             </div>
           )}
           {activeTab === 'dli_tracker' && (
             <div key="dli_tracker">
-              <DliTrackerTab onDrillDown={setSelectedPassportCode} />
+              <DliTrackerTab
+                onDrillDown={setSelectedPassportCode}
+                onNavigateTab={handleNavigateTab}
+              />
             </div>
           )}
           {activeTab === 'audit_docs' && (
